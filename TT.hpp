@@ -39,18 +39,30 @@ class TT {
     private:
         std::vector<TTEntry> table;
         size_t mask;
+        uint32_t capacity;
+        uint32_t filled = 0;
 
     public:
+
+        float getPercentageFilled() {
+            return (static_cast<float>(filled) / static_cast<float>(capacity)) * 100;
+        }
+
         //s is in megabytes
         explicit TT(uint8_t s) {
             //NOTE: THE SIZE MUST BE A POWER OF TWO, LIKE 8.
             assert(std::has_single_bit(s) && "The size of the table must be a power of two, like 8.");
             table.resize((static_cast<size_t>(s) * 1024 * 1024) / sizeof(TTEntry));
-            mask = table.size() - 1;
+            capacity = table.size();
+            mask = capacity - 1;
         }
 
         inline void addEntry(TTEntry entry) {
             size_t index = entry.hash & mask; //Mask is 1111.........
+            
+            if (table[index].type == NodeType::NONE) {
+                filled += 1;
+            }
 
             //Maybe change the replacement condition sometime
             if (table[index].type == NodeType::NONE || table[index].hash != entry.hash || entry.depth >= table[index].depth) {

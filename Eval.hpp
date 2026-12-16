@@ -4,6 +4,7 @@
 #define CHESS_NO_EXCEPTIONS
 #include "chess.hpp"
 #include <iostream>
+#include "TT.hpp"
 
 using namespace chess;
 
@@ -114,8 +115,15 @@ const int KING_ENDGAME_TABLE[64] = {
  -50,-30,-30,-30,-30,-30,-30,-50
 };
 
+
+
+
 //Pawn stuff
-int pawnCache = 0;
+
+const int PAWN_CACHE_SIZE = 2;
+TT pawnCache = TT(PAWN_CACHE_SIZE);
+
+
 const uint64_t fileBitmask = 0x0101010101010101;
 const int PASSED_PAWN_BONUS = 50;
 const int STACKED_PENALTY = 30;
@@ -215,18 +223,16 @@ int evalPassedPawns(const Board& board, uint64_t whitePawns, uint64_t blackPawns
     return score;
 }
 
-int evalPawnStructure(const Board& board)
-{
-    return 0;
-}
-
-void evalPawns(Board &board) {
+int evalPawns(Board &board) {
+    int score = 0;
     uint64_t whitePawns = board.pieces(PieceType::PAWN, Color::WHITE).getBits();
     uint64_t blackPawns = board.pieces(PieceType::PAWN, Color::BLACK).getBits();
     //Passed pawn stuff
-    pawnCache = evalPassedPawns(board, whitePawns, blackPawns);
+    score = evalPassedPawns(board, whitePawns, blackPawns);
     //Stacked pawn stuff
-    pawnCache += evalStackedPawns(board, whitePawns, blackPawns);
+    score += evalStackedPawns(board, whitePawns, blackPawns);
+
+    return score;
 
 }
 
@@ -355,7 +361,6 @@ int getCenterEval(const Board& board) {
     return score;
 }
 
-
 int evalBoard(chess::Board& board) {
     GameResult result = board.isGameOver().second;
 
@@ -398,9 +403,23 @@ int evalBoard(chess::Board& board) {
     score += getCenterEval(board);
 
     //Calculate pawn thingies
-    evalPawns(board);
+    U64 pawnHash = board.getPawnHashes();
+    // std::cout << pawnHash;
+    // std::cout << board.getPawnHashes();
+    TTEntry* entry = pawnCache.probeEntry(pawnHash);
+    int pawnScore;
+    
+    if (entry == nullptr) {
+        pawnScore = evalPawns(board);
+        pawnCache.addEntry(TTEntry(pawnHash, Move::NULL_MOVE, 0, pawnScore, NodeType::EXACT));
+    } else {
+        pawnScore = entry->score;
+        //std::cout << "Cache hit";
+    }
+        
 
-    score += pawnCache;
+
+    score += pawnScore;
 
     //Tempo stuff idk why this is like this in the CP wiki
     score += TEMPO_BONUS;

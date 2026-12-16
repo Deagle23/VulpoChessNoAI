@@ -1780,8 +1780,43 @@ class Board {
     using U64 = std::uint64_t;
 
    public:
+
+    //START OF NOT OG STUFF
+
+
+
+    U64 getPawnHashes() const {
+        U64 hash = 0ULL;
+
+        auto pawns = pieces(PieceType::PAWN, Color::underlying::WHITE);
+
+        while (pawns) {
+            const Square sq = pawns.pop();
+            hash ^= Zobrist::piece(Piece::WHITEPAWN, sq);
+        }
+
+        pawns = pieces(PieceType::PAWN, Color::underlying::BLACK);
+
+        while (pawns) {
+            const Square sq = pawns.pop();
+            hash ^= Zobrist::piece(Piece::BLACKPAWN, sq);
+        }
+
+        return hash;
+
+    }
+
+
+
+
+
+    //END OF NOT OG STUFF
+
+    
     class CastlingRights {
        public:
+
+        
         enum class Side : std::uint8_t { KING_SIDE, QUEEN_SIDE };
 
         constexpr void setCastlingRight(Color color, Side castle, File rook_file) {

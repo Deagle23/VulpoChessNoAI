@@ -1,5 +1,7 @@
 #include "../Eval.hpp"
 #include "../Stopwatch.hpp"
+#include <cstddef>
+#include <ostream>
 #include <string>
 
 using namespace stopwatch;
@@ -87,11 +89,26 @@ int evalBoardTest(chess::Board& board) {
     printTime("Center Eval", stopwatch.elapsed<Stopwatch::NANOSECONDS>());
 
     //Calculate pawn thingies
+    U64 pawnHash = board.getPawnHashes();
+    std::cout << pawnHash << std::endl;
+    std::cout << board.getPawnHashes();
     stopwatch.start();
-    evalPawns(board);
+    TTEntry* entry = pawnCache.probeEntry(pawnHash);
+    int pawnScore;
+    
+    if (entry == nullptr) {
+        pawnScore = evalPawns(board);
+        pawnCache.addEntry(TTEntry(pawnHash, Move::NULL_MOVE, 0, pawnScore, NodeType::NONE));
+    } else {
+        pawnScore = entry->score;
+        std::cout << "Cache hit";
+    }
+        
+
+
+    score += pawnScore;
     printTime("Pawn Eval", stopwatch.elapsed<Stopwatch::NANOSECONDS>());
 
-    score += pawnCache;
 
     //Tempo stuff idk why this is like this in the CP wiki
     score += TEMPO_BONUS;
@@ -102,6 +119,6 @@ int evalBoardTest(chess::Board& board) {
 
 int main() {
     Board board;
-    board.setFen(FENS[0]);
+    board.setFen(FENS[2]);
     std::cout << "Eval: " << evalBoardTest(board);
 }

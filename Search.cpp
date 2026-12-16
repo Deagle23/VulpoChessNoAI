@@ -124,4 +124,5 @@ int main() {
     auto ms_elapsed = stopwatch.elapsed();
     std::cout << "Engine's eval: " << eval << ".\n";
     std::cout << "Milliseconds elapsed: " << ms_elapsed << "ms.\n";
+    std::cout << "Table filled: " << table.getPercentageFilled() << "%";
 }
