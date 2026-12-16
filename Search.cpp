@@ -4,6 +4,7 @@
 #include "chess.hpp"
 #include <climits>
 #include <string>
+#include "TT.hpp"
 
 using namespace stopwatch;
 

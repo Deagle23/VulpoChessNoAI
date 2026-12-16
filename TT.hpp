@@ -1,0 +1,71 @@
+#pragma once
+
+#include "chess.hpp"
+#include <cstdint>
+
+using namespace chess;
+
+using U64 = uint64_t;
+
+enum NodeType {
+    NONE, EXACT, LOWERBOUND, UPPERBOUND
+};
+
+//NOTE: DEFATENISE THE ALIGNAS LATER (I WILL FORGET THIS LOL)
+class alignas(32) TTEntry {
+    
+    public:
+        U64 hash;
+        Move bestMove;
+        uint8_t depth;
+        int32_t score;
+        NodeType type;
+
+
+        TTEntry(U64 h, Move b, int d, int s, NodeType t) : hash(h), bestMove(b), depth(d), score(s), type(t) {}
+
+        TTEntry() {
+            hash = 0;
+            bestMove = Move::NULL_MOVE;
+            depth = 0;
+            score = 0;
+            type = NodeType::NONE;
+        }
+};
+
+class TT {
+
+    private:
+        std::vector<TTEntry> table;
+        size_t mask;
+
+    public:
+        //s is in megabytes
+        explicit TT(int s) {
+            //NOTE: THE SIZE MUST BE A POWER OF TWO, LIKE 8.
+            table.resize((static_cast<size_t>(s) * 1024 * 1024) / sizeof(TTEntry));
+            mask = table.size() - 1;
+        }
+
+        inline void addEntry(const TTEntry& entry) {
+            size_t index = entry.hash & mask; //Mask is 1111.........
+
+            //Maybe change the replacement condition sometime
+            if (table[index].type == NodeType::NONE || table[index].hash != entry.hash || entry.depth >= table[index].depth) {
+                table[index] = entry;
+            }
+        }
+
+        inline TTEntry* probeEntry(const U64& otherHash) {
+            size_t index = otherHash & mask;
+            TTEntry& entry = table[index];
+
+            if (entry.hash == otherHash && entry.type != NodeType::NONE) {
+                return &entry;
+            }
+
+            return nullptr;
+
+        }
+
+};
