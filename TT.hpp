@@ -2,6 +2,7 @@
 
 #include "chess.hpp"
 #include <cstdint>
+#include <bit>
 
 using namespace chess;
 
@@ -41,13 +42,14 @@ class TT {
 
     public:
         //s is in megabytes
-        explicit TT(int s) {
+        explicit TT(uint8_t s) {
             //NOTE: THE SIZE MUST BE A POWER OF TWO, LIKE 8.
+            assert(std::has_single_bit(s) && "The size of the table must be a power of two, like 8.");
             table.resize((static_cast<size_t>(s) * 1024 * 1024) / sizeof(TTEntry));
             mask = table.size() - 1;
         }
 
-        inline void addEntry(const TTEntry& entry) {
+        inline void addEntry(TTEntry entry) {
             size_t index = entry.hash & mask; //Mask is 1111.........
 
             //Maybe change the replacement condition sometime
