@@ -1,3 +1,77 @@
 #pragma once
+#include <cmath>
+#include <utility>
+#include <vector>
 #include "Eval.hpp"
+#include "chess.hpp"
 
+
+/*
+
+Ballright guys, we're gonna have a few ways that we're gonna order the moves.
+(THESE ARE RANKED)
+1. Captures
+2. Pawn promotion
+3. Checks
+4. Moving to square controlled by enemy (BAD)
+
+*/
+
+static const int captureBonus = 100;
+static const int promotionBonus = 80;
+static const int checkBonus = 30;
+
+int scoreMove(Board& board, Move& move) {
+    int score = 0;
+
+    //Get if it's a capture
+    if (board.isCapture(move)) {
+        score += captureBonus;
+    }
+
+    //Now for the promotion
+    if (move.typeOf() == chess::Move::PROMOTION) {
+        score += promotionBonus;
+    }
+
+    board.makeMove(move);
+
+    //Get if it's check
+    if (board.inCheck()) {
+        score += checkBonus;
+    }
+
+    //Unmake the move, otherwise a whole lot of shii will go down D:
+    board.unmakeMove(move);
+
+    return score;
+}
+
+void reorderMovelist(Movelist& moves, const std::vector<int>& scores, int currentIndex) {
+    int i = 0;
+    Move bestMove;
+    int bestScore = -INFINITY;
+    int bestIndex = 0;
+    for (const Move& move : moves) {
+        if (scores[i] > bestScore) {
+            bestScore = scores[i];
+            bestMove = move;
+            bestIndex = i;
+        }
+    }
+    std::swap(currentIndex, bestIndex);
+}
+
+std::vector<int> generateMoveScores(Board& board) {
+    Movelist moves;
+    chess::movegen::legalmoves(moves, board);
+    int moveCount = moves.size();
+    std::vector<int> moveScores(moveCount);
+
+    //Score em up
+    for (int i=0;i<moveCount;i++) {
+        moveScores[i] = scoreMove(board, moves[i]);
+    }
+    return moveScores;
+
+}

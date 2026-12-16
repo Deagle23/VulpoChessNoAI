@@ -262,51 +262,60 @@ int returnPSQT(const Board& board, PieceType type, double egweight) {
     return score;
 }
 
-int movesForType(Board& board, PieceType type, Color color, Movelist moves) {
-    //Yes manual bc i couldn't for the life of me scroll through disservin's docs
-    bool a = false;
-    if (color != board.sideToMove()) {
-        board.makeNullMove();
-        a = true;
-    }
-
-    int count = 0;
-    for (const auto& move : moves)
-        if (board.at(move.from()).type() == type)
-            count++;
-
-    if (a)
-        board.unmakeNullMove();
-    
-    return count;
-}
-
-
-inline int calculatePieceMobility(Board& board, PieceType type, Color color, double eg, Movelist moves) {
-    switch (type) {
-        case PAWN: return movesForType(board, type, color, moves) * (1-eg) * PAWN_MB[0] + movesForType(board, type, color, moves) * (eg) * PAWN_MB[1];
-        case KNIGHT: return movesForType(board, type, color, moves) * (1-eg) * KNIGHT_MB[0] + movesForType(board, type, color, moves) * (eg) * KNIGHT_MB[1];
-        case BISHOP: return movesForType(board, type, color, moves) * (1-eg) * BISHOP_MB[0] + movesForType(board, type, color, moves) * (eg) * BISHOP_MB[1];
-        case ROOK: return movesForType(board, type, color, moves) * (1-eg) * ROOK_MB[0] + movesForType(board, type, color, moves) * (eg) * ROOK_MB[1];
-        case QUEEN: return movesForType(board, type, color, moves) * (1-eg) * QUEEN_MB[0] + movesForType(board, type, color, moves) * (eg) * QUEEN_MB[1];
-        case KING: return movesForType(board, type, color, moves) * (1-eg) * KING_MB[0] + movesForType(board, type, color, moves) * (eg) * KING_MB[1];
-        default: return 0;
-    }
-}
-
-int calculateMobility(Board& board, Color color, double eg) {
+int calculateMobility(Board& board, double& eg) {
     double score = 0;
 
     Movelist moves;
     movegen::legalmoves(moves, board);
 
-    score += calculatePieceMobility(board, PieceType::PAWN, color, eg, moves);
-    score += calculatePieceMobility(board, PieceType::KNIGHT, color, eg, moves);
-    score += calculatePieceMobility(board, PieceType::BISHOP, color, eg, moves);
-    score += calculatePieceMobility(board, PieceType::ROOK, color, eg, moves);
-    score += calculatePieceMobility(board, PieceType::QUEEN, color, eg, moves);
-    score += calculatePieceMobility(board, PieceType::KING, color, eg, moves);
+    //Assume White first (no racism)
+    for (const Move& move : moves) {
+        PieceType type = board.at<chess::PieceType>(move.from());
+        switch (type.internal()) {
+            case (PieceType::PAWN):
+                score += PAWN_MB[0] * (1 - eg) + PAWN_MB[1] * eg;
+            case (PieceType::KNIGHT):
+                score += KNIGHT_MB[0] * (1 - eg) + KNIGHT_MB[1] * eg;
+            case (PieceType::BISHOP):
+                score += BISHOP_MB[0] * (1 - eg) + BISHOP_MB[1] * eg;
+            case (PieceType::ROOK):
+                score += ROOK_MB[0] * (1 - eg) + ROOK_MB[1] * eg;
+            case (PieceType::QUEEN):
+                score += QUEEN_MB[0] * (1 - eg) + QUEEN_MB[1] * eg;
+            case (PieceType::KING):
+                score += KING_MB[0] * (1 - eg) + KING_MB[1] * eg;
+            default:
+                score += 0;
+        };
 
+        //The good old switcheroo
+        board.makeNullMove();
+        for (const Move& move : moves) {
+            PieceType type = board.at<chess::PieceType>(move.from());
+            switch (type.internal()) {
+                case (PieceType::PAWN):
+                    score -= PAWN_MB[0] * (1 - eg) + PAWN_MB[1] * eg;
+                case (PieceType::KNIGHT):
+                    score -= KNIGHT_MB[0] * (1 - eg) + KNIGHT_MB[1] * eg;
+                case (PieceType::BISHOP):
+                    score -= BISHOP_MB[0] * (1 - eg) + BISHOP_MB[1] * eg;
+                case (PieceType::ROOK):
+                    score -= ROOK_MB[0] * (1 - eg) + ROOK_MB[1] * eg;
+                case (PieceType::QUEEN):
+                    score -= QUEEN_MB[0] * (1 - eg) + QUEEN_MB[1] * eg;
+                case (PieceType::KING):
+                    score -= KING_MB[0] * (1 - eg) + KING_MB[1] * eg;
+                default:
+                    score -= 0;
+            };
+        }
+
+        //The bad old unswitcheroo
+        board.unmakeNullMove();
+
+        //Dependent on which one is first: if black was first then flip and stuff like that
+        return (board.sideToMove()) ? score : -score;
+    }
 
     return score;
 }
@@ -383,7 +392,7 @@ int evalBoard(chess::Board& board) {
     score += returnPSQT(board, PieceType::QUEEN, endgameWeight);
     score += returnPSQT(board, PieceType::KING, endgameWeight);
 
-    int mobility = calculateMobility(board, Color::WHITE, endgameWeight) - calculateMobility(board, Color::BLACK, endgameWeight);
+    int mobility = calculateMobility(board, endgameWeight);
 
     score += mobility;
     score += getCenterEval(board);

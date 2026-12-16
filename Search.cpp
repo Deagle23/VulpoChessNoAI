@@ -1,4 +1,5 @@
 #include "Eval.hpp"
+#include "MoveOrder.hpp"
 #include "Stopwatch.hpp"
 #include "chess.hpp"
 #include <climits>
@@ -10,10 +11,10 @@ const int INF = INT_MAX;
 
 const std::string testFEN = "rnb1kbnr/pp2pppp/2pq4/3pP3/3P4/8/PPP2PPP/RNBQKBNR w KQkq - 1 4";
 
-float qSearch(Board board, float alpha=-INF, float beta=INF) {
+int qSearch(Board& board, int alpha=-INF, int beta=INF) {
     //Stand pat bc f it why not
-    float staticEval = evalBoard(board);
-    float bestScore = staticEval;
+    int staticEval = evalBoard(board);
+    int bestScore = staticEval;
     if (bestScore >= beta) { 
         return bestScore;
     }
@@ -29,7 +30,7 @@ float qSearch(Board board, float alpha=-INF, float beta=INF) {
     }
     for (const Move& move : moves) {
         board.makeMove(move);
-        float score = -qSearch(board, -beta, -alpha);
+        int score = -qSearch(board, -beta, -alpha);
         board.unmakeMove(move);
         if (score > bestScore) {
             bestScore = score;
@@ -45,17 +46,23 @@ float qSearch(Board board, float alpha=-INF, float beta=INF) {
     return bestScore;
 }
 
-float negamax(Board board, int depth, float alpha=-INF, float beta=INF) {
+int negamax(Board& board, int depth, int alpha=-INF, int beta=INF) {
     //I have no idea how ts works, just copied it off CPW.
-    if (depth == 0) {
+    if (depth == 0 || board.isGameOver().second != GameResult::NONE) {
         return qSearch(board);
     }
+
     Movelist moves;
     chess::movegen::legalmoves(moves, board);
-    float bestScore = -INF;
-    for (const Move& move : moves) {
+    int moveCount = moves.size();
+    std::vector<int> moveScores = generateMoveScores(board);
+    int bestScore = -INF;
+
+    for (int i=0;i<moveCount;i++) {
+        reorderMovelist(moves, moveScores, i);
+        Move move = moves[i];
         board.makeMove(move);
-        float score = -negamax(board, depth-1, -beta, -alpha);
+        int score = -negamax(board, depth-1, -beta, -alpha);
         board.unmakeMove(move);
         if (score > bestScore) {
             bestScore = score;
