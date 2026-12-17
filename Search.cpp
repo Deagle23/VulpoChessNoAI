@@ -27,6 +27,13 @@ struct MoveScorePair {
 //Centipawns
 int WINDOW_SIZE = 40;
 
+//For stats
+int positionsSearched = 0;
+
+//For search
+const int MAX_DEPTH = 8;
+Stopwatch timer = Stopwatch();
+
 
 int qSearch(Board& board, int alpha=-INF, int beta=INF) {
     //Stand pat bc f it why not
@@ -65,7 +72,7 @@ int qSearch(Board& board, int alpha=-INF, int beta=INF) {
 
 
 //NOTE: IMPLEMENT THE TTMOVE AS FIRST IN MOVE ORDERING, OR UR GAY
-int negamax(Board& board, int depth, int alpha=-INF, int beta=INF) {
+int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit=5000) {
     //I have no idea how ts works, just copied it off CPW.
     if (depth == 0 || board.isGameOver().second != GameResult::NONE) {
         return qSearch(board);
@@ -122,6 +129,11 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF) {
             table.addEntry(TTEntry(hash, bestMove, depth, bestScore, LOWERBOUND));
             return bestScore;
         }
+
+        //Timeup: we return a quiescence eval bc we have no more time, so we don't waste any more time searching other moves bc they might not be complete yet
+        if (timer.elapsed<Stopwatch::MILLISECONDS>() >= timeLimit) {
+            return qSearch(board);
+        }
     }
 
     if (bestScore <= alpha) {
@@ -130,11 +142,14 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF) {
         table.addEntry(TTEntry(hash, bestMove, depth, bestScore, EXACT));
     }
 
+    positionsSearched += 1;
+
     return bestScore;
 }
 
 //Iterative deepening
-MoveScorePair findBestMove(Board& board, int maxDepth=4) {
+//timeLeft is in milliseconds
+MoveScorePair findBestMove(Board& board, int timeLimit, int maxDepth=8) {
     Move bestMove = Move::NULL_MOVE;
     int depth = 1; 
     int bestScore = -INF;
@@ -145,7 +160,9 @@ MoveScorePair findBestMove(Board& board, int maxDepth=4) {
         return MoveScorePair(Move::NO_MOVE, board.inCheck() ? -MATE_SCORE : 0);
     }
 
-    for (int i=0;i<maxDepth;++i) {
+    timer.start();
+    int i;
+    for (i=0;i<maxDepth;++i) {
         Move currentBestMove = Move::NULL_MOVE;
 
         int alpha, beta;
@@ -180,12 +197,10 @@ MoveScorePair findBestMove(Board& board, int maxDepth=4) {
                 beta = bestScore + bWindow;
             }
 
-
-
             currentBestEval = -INF;
             for (const Move& move : moves) {
                 board.makeMove(move);
-                int eval = -negamax(board, i, -beta, -alpha);
+                int eval = -negamax(board, i, -beta, -alpha, timeLimit);
                 board.unmakeMove(move);
                 if (eval > currentBestEval) {
                     currentBestEval = eval;
@@ -193,6 +208,9 @@ MoveScorePair findBestMove(Board& board, int maxDepth=4) {
                         alpha = eval;
                     }
                     currentBestMove = move;
+                }
+                if (timer.elapsed<Stopwatch::MILLISECONDS>() >= timeLimit && i > 0) {
+                    return MoveScorePair(bestMove, bestScore);
                 }
 
             }
@@ -210,30 +228,32 @@ MoveScorePair findBestMove(Board& board, int maxDepth=4) {
             }
         }
 
-
-
         bestScore = currentBestEval;
         bestMove = currentBestMove;
     }
     return MoveScorePair(bestMove, bestScore);
 }
 
-const int MAX_DEPTH = 7;
-
-int main() {
+void testSearch() {
+    positionsSearched = 0;
     Stopwatch stopwatch;
     
 
     Board board = Board(testFEN);
     stopwatch.start();
     //int eval = negamax(board, 6 + 1);
-    MoveScorePair pair = findBestMove(board, MAX_DEPTH);
+    MoveScorePair pair = findBestMove(board, 5000, MAX_DEPTH);
 
 
     auto ms_elapsed = stopwatch.elapsed();
 
+    std::cout << "Positions searched: " << positionsSearched << "\n";
     std::cout << "Best move: " << uci::moveToSan(board, pair.move) << ".\n";
     std::cout << "Engine's eval: " << pair.score << ".\n";
     std::cout << "Milliseconds elapsed: " << ms_elapsed << "ms.\n";
     std::cout << "Table filled: " << table.getPercentageFilled() << "%";
+}
+
+int main() {
+    testSearch();
 }
