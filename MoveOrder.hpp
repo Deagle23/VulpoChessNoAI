@@ -17,12 +17,18 @@ Ballright guys, we're gonna have a few ways that we're gonna order the moves.
 
 */
 
+static const int PVBonus = 500;
 static const int captureBonus = 100;
 static const int promotionBonus = 80;
 static const int checkBonus = 30;
 
-int scoreMove(Board& board, Move& move) {
+int scoreMove(Board& board, Move& move, const Move& TTMove) {
     int score = 0;
+
+    //For PV Move
+    if (TTMove == move) {
+        score += PVBonus;
+    }
 
     //Get if it's a capture
     if (board.isCapture(move)) {
@@ -47,22 +53,22 @@ int scoreMove(Board& board, Move& move) {
     return score;
 }
 
-void reorderMovelist(Movelist& moves, const std::vector<int>& scores, int currentIndex) {
-    int i = 0;
+void reorderMovelist(Movelist& moves, std::vector<int>& scores, int currentIndex) {
     Move bestMove;
     int bestScore = -INFINITY;
     int bestIndex = 0;
-    for (const Move& move : moves) {
+    for (int i=currentIndex;i<scores.size();i++) {
         if (scores[i] > bestScore) {
             bestScore = scores[i];
-            bestMove = move;
+            bestMove = moves[i];
             bestIndex = i;
         }
     }
-    std::swap(currentIndex, bestIndex);
+    std::swap(scores[currentIndex], scores[bestIndex]);
+    std::swap(moves[currentIndex], moves[bestIndex]);
 }
 
-std::vector<int> generateMoveScores(Board& board) {
+std::vector<int> generateMoveScores(Board& board, const Move& TTMove) {
     Movelist moves;
     chess::movegen::legalmoves(moves, board);
     int moveCount = moves.size();
@@ -70,7 +76,7 @@ std::vector<int> generateMoveScores(Board& board) {
 
     //Score em up
     for (int i=0;i<moveCount;i++) {
-        moveScores[i] = scoreMove(board, moves[i]);
+        moveScores[i] = scoreMove(board, moves[i], TTMove);
     }
     return moveScores;
 

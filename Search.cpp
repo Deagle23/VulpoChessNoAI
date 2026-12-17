@@ -18,6 +18,12 @@ const uint8_t TABLE_SIZE = 8;
 
 TT table = TT(TABLE_SIZE);
 
+struct MoveScorePair {
+    Move move;
+    int score;
+    MoveScorePair(Move m, int s) : move(m), score(s) {}
+};
+
 int qSearch(Board& board, int alpha=-INF, int beta=INF) {
     //Stand pat bc f it why not
     int staticEval = evalBoard(board);
@@ -83,46 +89,103 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF) {
     Movelist moves;
     chess::movegen::legalmoves(moves, board);
     int moveCount = moves.size();
-    std::vector<int> moveScores = generateMoveScores(board);
+    std::vector<int> moveScores;
+    if (entry) {
+        moveScores = generateMoveScores(board, entry->bestMove);
+    } else {
+        moveScores = generateMoveScores(board, Move::NULL_MOVE);
+    }
+        
+    Move bestMove;
     int bestScore = -INF;
 
     for (int i=0;i<moveCount;i++) {
         reorderMovelist(moves, moveScores, i);
-        Move move = moves[i];
+        const Move& move = moves[i];
         board.makeMove(move);
         int score = -negamax(board, depth-1, -beta, -alpha);
         board.unmakeMove(move);
         if (score > bestScore) {
             bestScore = score;
+            bestMove = move;
             if (score > alpha) {
                 alpha = score;
             }
         }
         //Opponent would never allow this, prune it *snip*
         if (score > beta) {
-            table.addEntry(TTEntry(hash, Move::NULL_MOVE, depth, bestScore, LOWERBOUND));
+            bestMove = move;
+            table.addEntry(TTEntry(hash, bestMove, depth, bestScore, LOWERBOUND));
             return bestScore;
         }
     }
 
     if (bestScore <= alpha) {
-        table.addEntry(TTEntry(hash, Move::NULL_MOVE, depth, bestScore, UPPERBOUND));
+        table.addEntry(TTEntry(hash, bestMove, depth, bestScore, UPPERBOUND));
     } else {
-        table.addEntry(TTEntry(hash, Move::NULL_MOVE, depth, bestScore, EXACT));
+        table.addEntry(TTEntry(hash, bestMove, depth, bestScore, EXACT));
     }
 
     return bestScore;
 }
 
+//Iterative deepening
+MoveScorePair findBestMove(Board& board, int maxDepth=4) {
+    Move bestMove = Move::NULL_MOVE;
+    int depth = 1; 
+    int bestScore;
+
+    Movelist moves;
+    movegen::legalmoves(moves, board);
+    if (moves.empty()) {
+        return MoveScorePair(Move::NO_MOVE, board.inCheck() ? -MATE_SCORE : 0);
+    }
+
+    for (int i=0;i<maxDepth;++i) {
+        Move currentBestMove = Move::NULL_MOVE;
+        int alpha = -INF;
+        int beta = INF;
+
+        if (bestMove != Move::NULL_MOVE) {
+            for (int i=1;i<moves.size();++i) {
+                if (bestMove == moves[i]) {
+                    std::swap(moves[0], moves[i]);
+                    break;
+                }
+            }
+        }
+
+        for (Move& move : moves) {
+            board.makeMove(move);
+            int eval = -negamax(board, i+1, -beta, -alpha);
+            if (eval > alpha) {
+                alpha = eval;
+                currentBestMove = move;
+            }
+            board.unmakeMove(move);
+
+        }
+        bestScore = alpha;
+        bestMove = currentBestMove;
+    }
+    return MoveScorePair(bestMove, bestScore);
+}
+
+const int MAX_DEPTH = 6;
+
 int main() {
     Stopwatch stopwatch;
-    stopwatch.start();
+    
 
     Board board = Board(testFEN);
-    int eval = negamax(board, 5);
+    stopwatch.start();
+    //int eval = negamax(board, 6 + 1);
+    MoveScorePair pair = findBestMove(board, MAX_DEPTH);
+
 
     auto ms_elapsed = stopwatch.elapsed();
-    std::cout << "Engine's eval: " << eval << ".\n";
+    std::cout << "Best move: " << uci::moveToSan(board, pair.move) << ".\n";
+    std::cout << "Engine's eval: " << pair.score << ".\n";
     std::cout << "Milliseconds elapsed: " << ms_elapsed << "ms.\n";
     std::cout << "Table filled: " << table.getPercentageFilled() << "%";
 }
