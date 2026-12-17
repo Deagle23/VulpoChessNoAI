@@ -1,3 +1,5 @@
+#pragma once
+
 #include "Eval.hpp"
 #include "MoveOrder.hpp"
 #include "Stopwatch.hpp"
@@ -30,8 +32,10 @@ int WINDOW_SIZE = 40;
 //For stats
 int positionsSearched = 0;
 
+bool DISPLAY_STATS = true;
+
 //For search
-const int MAX_DEPTH = 8;
+const int MAX_DEPTH = 9;
 Stopwatch timer = Stopwatch();
 
 
@@ -149,7 +153,7 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit
 
 //Iterative deepening
 //timeLeft is in milliseconds
-MoveScorePair findBestMove(Board& board, int timeLimit, int maxDepth=8) {
+MoveScorePair findBestMove(Board& board, int timeLimit, int maxDepth=MAX_DEPTH) {
     Move bestMove = Move::NULL_MOVE;
     int depth = 1; 
     int bestScore = -INF;
@@ -210,6 +214,13 @@ MoveScorePair findBestMove(Board& board, int timeLimit, int maxDepth=8) {
                     currentBestMove = move;
                 }
                 if (timer.elapsed<Stopwatch::MILLISECONDS>() >= timeLimit && i > 0) {
+                    if (DISPLAY_STATS) {
+                        std::cout << "Positions searched: " << positionsSearched << "\n";
+                        std::cout << "Depth searched to: " << i+1 << ".\n";
+                        std::cout << "Engine's best move" << uci::moveToSan(board, bestMove) << ".\n";
+                        std::cout << "Engine's eval: " << bestScore << ".\n";
+                        std::cout << "Table filled: " << table.getPercentageFilled() << "%\n";
+                    }
                     return MoveScorePair(bestMove, bestScore);
                 }
 
@@ -242,7 +253,7 @@ void testSearch() {
     Board board = Board(testFEN);
     stopwatch.start();
     //int eval = negamax(board, 6 + 1);
-    MoveScorePair pair = findBestMove(board, 5000, MAX_DEPTH);
+    MoveScorePair pair = findBestMove(board, 5000);
 
 
     auto ms_elapsed = stopwatch.elapsed();
