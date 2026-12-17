@@ -14,7 +14,7 @@ const int INF = INT_MAX;
 
 const std::string testFEN = "rnb1kbnr/pp2pppp/2pq4/3pP3/3P4/8/PPP2PPP/RNBQKBNR w KQkq - 1 4";
 
-const uint8_t TABLE_SIZE = 8;
+const uint8_t TABLE_SIZE = 64;
 
 TT table = TT(TABLE_SIZE);
 
@@ -23,6 +23,10 @@ struct MoveScorePair {
     int score;
     MoveScorePair(Move m, int s) : move(m), score(s) {}
 };
+
+//Centipawns
+int WINDOW_SIZE = 40;
+
 
 int qSearch(Board& board, int alpha=-INF, int beta=INF) {
     //Stand pat bc f it why not
@@ -133,7 +137,7 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF) {
 MoveScorePair findBestMove(Board& board, int maxDepth=4) {
     Move bestMove = Move::NULL_MOVE;
     int depth = 1; 
-    int bestScore;
+    int bestScore = -INF;
 
     Movelist moves;
     movegen::legalmoves(moves, board);
@@ -143,35 +147,78 @@ MoveScorePair findBestMove(Board& board, int maxDepth=4) {
 
     for (int i=0;i<maxDepth;++i) {
         Move currentBestMove = Move::NULL_MOVE;
-        int alpha = -INF;
-        int beta = INF;
+
+        int alpha, beta;
+        //It's first search, full window
 
         if (bestMove != Move::NULL_MOVE) {
-            for (int i=1;i<moves.size();++i) {
-                if (bestMove == moves[i]) {
-                    std::swap(moves[0], moves[i]);
+            for (int j=1;j<moves.size();++j) {
+                if (bestMove == moves[j]) {
+                    std::swap(moves[0], moves[j]);
                     break;
                 }
             }
         }
 
-        for (Move& move : moves) {
-            board.makeMove(move);
-            int eval = -negamax(board, i+1, -beta, -alpha);
-            if (eval > alpha) {
-                alpha = eval;
-                currentBestMove = move;
-            }
-            board.unmakeMove(move);
 
+        int currentBestEval;
+
+        int aWindow, bWindow;
+        
+        if (i == 0) {
+            aWindow = bWindow = INF;
+        } else {
+            aWindow = bWindow = WINDOW_SIZE;
         }
-        bestScore = alpha;
+
+        while (true) {
+            if (i == 0) {
+                alpha = 0 - aWindow;
+                beta = 0 + bWindow;
+            } else {
+                alpha = bestScore - aWindow;
+                beta = bestScore + bWindow;
+            }
+
+
+
+            currentBestEval = -INF;
+            for (const Move& move : moves) {
+                board.makeMove(move);
+                int eval = -negamax(board, i, -beta, -alpha);
+                board.unmakeMove(move);
+                if (eval > currentBestEval) {
+                    currentBestEval = eval;
+                    if (eval > alpha) {
+                        alpha = eval;
+                    }
+                    currentBestMove = move;
+                }
+
+            }
+            //Check if the score was within the window
+            if (alpha <= currentBestEval && currentBestEval < beta) {
+                break;
+            } else {
+                if (currentBestEval < alpha) {
+                    aWindow *= 2;
+                    aWindow = std::clamp(aWindow, -INF, INF);
+                } else {
+                    bWindow *= 2;
+                    bWindow = std::clamp(bWindow, -INF, INF);
+                }
+            }
+        }
+
+
+
+        bestScore = currentBestEval;
         bestMove = currentBestMove;
     }
     return MoveScorePair(bestMove, bestScore);
 }
 
-const int MAX_DEPTH = 6;
+const int MAX_DEPTH = 7;
 
 int main() {
     Stopwatch stopwatch;
@@ -184,6 +231,7 @@ int main() {
 
 
     auto ms_elapsed = stopwatch.elapsed();
+
     std::cout << "Best move: " << uci::moveToSan(board, pair.move) << ".\n";
     std::cout << "Engine's eval: " << pair.score << ".\n";
     std::cout << "Milliseconds elapsed: " << ms_elapsed << "ms.\n";
