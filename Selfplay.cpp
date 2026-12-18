@@ -32,7 +32,7 @@ const int THINKING_TIME = 500;
 int main() {
     for (int i=0;i<8;i++){  
         OPENING = i;      
-        DISPLAY_STATS = false;
+        DISPLAY_STATS = true;
         Board board = Board(OPENING_FENS[OPENING]);
         std::ofstream gameFile("./games/" + names[OPENING] + ".txt");
         //This works, don't get a headache abt it
