@@ -18,7 +18,7 @@ const int INF = MATE_SCORE + 10000;
 
 const std::string testFEN = "rnb1kbnr/pp2pppp/2pq4/3pP3/3P4/8/PPP2PPP/RNBQKBNR w KQkq - 1 4";
 
-const uint8_t TABLE_SIZE = 64;
+const uint16_t TABLE_SIZE = 256;
 
 TT table = TT(TABLE_SIZE);
 

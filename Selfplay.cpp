@@ -2,6 +2,8 @@
 #include "chess.hpp"
 #include <fstream>
 
+//Token:
+
 const std::string OPENING_FENS[] {
     "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",          // Bland start boooooo
     "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 3", // Vento Aureo

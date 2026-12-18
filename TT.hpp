@@ -3,6 +3,7 @@
 #include "chess.hpp"
 #include <cstdint>
 #include <bit>
+#include <sys/types.h>
 
 using namespace chess;
 
@@ -49,7 +50,7 @@ class TT {
         }
 
         //s is in megabytes
-        explicit TT(uint8_t s) {
+        explicit TT(uint16_t s) {
             //NOTE: THE SIZE MUST BE A POWER OF TWO, LIKE 8.
             assert(std::has_single_bit(s) && "The size of the table must be a power of two, like 8.");
             table.resize((static_cast<size_t>(s) * 1024 * 1024) / sizeof(TTEntry));
