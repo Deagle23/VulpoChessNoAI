@@ -10,7 +10,8 @@ const std::string OPENING_FENS[] {
     "rnbqkbnr/pp2pppp/2p5/3p4/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3",     // Gotham!!!
     "rnbqkbnr/ppp2ppp/4p3/3p4/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3",     // Hon hon hon (baguette)
     "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq - 0 2",      // wOmAnS gAmBlE
-    "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq - 0 2"     // SHIV SYSTEM
+    "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq - 0 2",    // SHIV SYSTEM
+    "7k/8/8/8/8/8/1K6/R7 w - - 0 1" //Rook mate
 };
 
 const std::string names[] {
@@ -21,48 +22,50 @@ const std::string names[] {
     "Gotham!!!",
     "Hon hon hon (baguette)",
     "wOmAnS gAmBlE",
-    "SHIV SYSTEM"
+    "SHIV SYSTEM",
+    "Rook mate"
 };
 
 int OPENING = 0;
 //Milliseconds
-const int THINKING_TIME = 500;
+const int THINKING_TIME = 100;
 
+void doGame(int i) {
+    OPENING = i;      
+    DISPLAY_STATS = true;
+    Board board = Board(OPENING_FENS[OPENING]);
+    std::ofstream gameFile("./games/" + names[OPENING] + ".txt");
+    //This works, don't get a headache abt it
+    gameFile << "[Variant \"From Position\"]\n";
+    gameFile << "[FEN \"" << OPENING_FENS[OPENING] << "\"]\n";
+
+    // We'll be doing it in standard notation, 
+    // 1. e4 e5 
+    // 2. d4 d5
+    // etc
+    Move move;
+    int fullMoves = 1;
+    while (board.isGameOver().second == GameResult::NONE) {
+        gameFile << fullMoves << ". ";
+        move = findBestMove(board, THINKING_TIME).move;
+        gameFile << uci::moveToSan(board, move) << " ";
+        board.makeMove(move);
+        gameFile.flush();
+
+        if (board.isGameOver().second != GameResult::NONE) {
+            break;
+        }
+
+        move = findBestMove(board, THINKING_TIME).move;
+        gameFile << uci::moveToSan(board, move) << "\n";
+        board.makeMove(move);
+        gameFile.flush();
+        ++fullMoves;
+    }
+    gameFile.close();
+    std::cout << "Finished game " << names[OPENING] << "\n.";
+}
 
 int main() {
-    for (int i=0;i<8;i++){  
-        OPENING = i;      
-        DISPLAY_STATS = true;
-        Board board = Board(OPENING_FENS[OPENING]);
-        std::ofstream gameFile("./games/" + names[OPENING] + ".txt");
-        //This works, don't get a headache abt it
-        gameFile << "[Variant \"From Position\"]\n";
-        gameFile << "[FEN \"" << OPENING_FENS[OPENING] << "\"]\n";
-
-        // We'll be doing it in standard notation, 
-        // 1. e4 e5 
-        // 2. d4 d5
-        // etc
-        Move move;
-        int fullMoves = 1;
-        while (board.isGameOver().second == GameResult::NONE) {
-            gameFile << fullMoves << ". ";
-            move = findBestMove(board, THINKING_TIME).move;
-            gameFile << uci::moveToSan(board, move) << " ";
-            board.makeMove(move);
-            gameFile.flush();
-
-            if (board.isGameOver().second != GameResult::NONE) {
-                break;
-            }
-
-            move = findBestMove(board, THINKING_TIME).move;
-            gameFile << uci::moveToSan(board, move) << "\n";
-            board.makeMove(move);
-            gameFile.flush();
-            ++fullMoves;
-        }
-        gameFile.close();
-        std::cout << "Finished game " << names[OPENING] << "\n.";
-    }
+    doGame(8);
 }

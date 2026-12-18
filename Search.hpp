@@ -7,6 +7,7 @@
 #include <climits>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <string>
 #include "TT.hpp"
 #include "Utils.hpp"
@@ -111,6 +112,14 @@ int qSearch(Board& board, int alpha=-INF, int beta=INF) {
     return bestScore;
 }
 
+int processEval(const int& eval) {
+    //If it's a mate score, we subtract eval by 1
+    if (abs(MATE_SCORE - eval) < 100) {
+        return eval - 1;
+    } else {
+        return eval;
+    }
+}
 
 int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit=5000) {
     //I have no idea how ts works, just copied it off CPW.
@@ -135,11 +144,11 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit
         if (entry->depth >= depth) {
             int bestScore = entry->score;
             if (entry->type == EXACT) {
-                return bestScore;
+                return processEval(bestScore);
             } else if (entry->type == LOWERBOUND && bestScore >= beta) {
-                return bestScore;
+                return processEval(bestScore);
             } else if (entry->type == UPPERBOUND && bestScore <= alpha) {
-                return bestScore;
+                return processEval(bestScore);
             }
         }
         TTMove = entry->bestMove;
@@ -175,7 +184,7 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit
         if (score > beta) {
             bestMove = move;
             table.addEntry(TTEntry(hash, bestMove, depth, bestScore, LOWERBOUND));
-            return bestScore;
+            return processEval(bestScore);
         }
 
         //Timeup: we return a constant to unwind ASAP
@@ -201,7 +210,7 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit
 
     positionsSearched += 1;
 
-    return bestScore;
+    return processEval(bestScore);
 }
 
 //Iterative deepening

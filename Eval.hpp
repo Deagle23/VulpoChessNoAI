@@ -25,7 +25,7 @@ constexpr int TEMPO_BONUS = 50;
 constexpr int CONTEMPT = 50;
 constexpr int CENTRE_BONUS = 5;
 
-constexpr int MATE_SCORE = 50000;
+constexpr int MATE_SCORE = 100000;
 
 const int PAWN_TABLE[64] = {
   0,   0,   0,   0,   0,   0,   0,   0,
