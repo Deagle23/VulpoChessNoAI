@@ -41,12 +41,17 @@ Stopwatch timer = Stopwatch();
 bool stopSearch;
 bool completedFirstSearch = false;
 
+//For PV display
+const int MAX_PV_DISPLAY = 10;
+
 void getPV(Board board, std::vector<Move>& PV) {
     TTEntry* entry = table.probeEntry(board.hash());
-    while (entry) {
+    int i = 0;
+    while (entry && i < MAX_PV_DISPLAY) {
         PV.push_back(entry->bestMove);
         board.makeMove(entry->bestMove);
         entry = table.probeEntry(board.hash());
+        ++i;
     }
 }
 
@@ -283,13 +288,13 @@ MoveScorePair findBestMove(Board& board, int timeLimit, int maxDepth=MAX_DEPTH) 
             if (ogAlpha < currentBestEval && currentBestEval < beta) {
                 break;
             } else {
-                std::cout << "\nActual score: " << currentBestEval << "\n";
+                //std::cout << "\nActual score: " << currentBestEval << "\n";
                 if (currentBestEval <= ogAlpha) {
                     aWindow = std::clamp(aWindow * 2, -INF, INF);
-                    std::cout << "\nWidening alpha! New alpha window: " << aWindow << "\n";
+                    //std::cout << "\nWidening alpha! New alpha window: " << aWindow << "\n";
                 } else {
                     bWindow = std::clamp(bWindow * 2, -INF, INF);
-                    std::cout << "\nWidening beta! New beta window: " << bWindow << "\n";
+                    //std::cout << "\nWidening beta! New beta window: " << bWindow << "\n";
                 }
             }
         }
@@ -298,15 +303,15 @@ MoveScorePair findBestMove(Board& board, int timeLimit, int maxDepth=MAX_DEPTH) 
         bestMove = currentBestMove;
         completedFirstSearch = true;
 
-        if (DISPLAY_STATS) {
-            std::cout << "Finished searching depth!\n";
-            std::cout << "Positions searched: " << positionsSearched << "\n";
-            std::cout << "Depth searched to: " << i+1 << ".\n";
-            std::cout << "Engine's best move " << uci::moveToSan(board, bestMove) << ".\n";
-            std::cout << "Engine's eval: " << bestScore << ".\n";
-            std::cout << "Table filled: " << table.getPercentageFilled() << "%\n\n";
-            //printPV(board, bestMove);
-        }
+        // if (DISPLAY_STATS) {
+        //     std::cout << "Finished searching depth!\n";
+        //     std::cout << "Positions searched: " << positionsSearched << "\n";
+        //     std::cout << "Depth searched to: " << i+1 << ".\n";
+        //     std::cout << "Engine's best move " << uci::moveToSan(board, bestMove) << ".\n";
+        //     std::cout << "Engine's eval: " << bestScore << ".\n";
+        //     std::cout << "Table filled: " << table.getPercentageFilled() << "%\n\n";
+        //     //printPV(board, bestMove);
+        // }
     }
     if (DISPLAY_STATS) {
         std::cout << "Positions searched: " << positionsSearched << "\n";
