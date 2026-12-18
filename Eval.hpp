@@ -25,7 +25,7 @@ constexpr int TEMPO_BONUS = 50;
 constexpr int CONTEMPT = 50;
 constexpr int CENTRE_BONUS = 5;
 
-constexpr int MATE_SCORE = 999999999;
+constexpr int MATE_SCORE = 50000;
 
 const int PAWN_TABLE[64] = {
   0,   0,   0,   0,   0,   0,   0,   0,
@@ -207,7 +207,7 @@ int evalPassedPawns(const Board& board, uint64_t whitePawns, uint64_t blackPawns
                 pawns = pawns >> 1;
                 rank += 1;
             }
-            uint64_t frontMask = (0xFFFFFFFFFFFFFFFF << (rank * 8)) | neighbouringBitmask | currentBitmask;
+            uint64_t frontMask = (0xFFFFFFFFFFFFFFFF << (rank * 8)) & (neighbouringBitmask | currentBitmask);
             //If black then flip
             switch (a) {
                 case 0:
@@ -279,17 +279,17 @@ int calculateMobility(Board& board, double& eg) {
         PieceType type = board.at<chess::PieceType>(move.from());
         switch (type.internal()) {
             case (PieceType::PAWN):
-                score += PAWN_MB[0] * (1 - eg) + PAWN_MB[1] * eg;
+                score += PAWN_MB[0] * (1 - eg) + PAWN_MB[1] *eg; break;
             case (PieceType::KNIGHT):
-                score += KNIGHT_MB[0] * (1 - eg) + KNIGHT_MB[1] * eg;
+                score += KNIGHT_MB[0] * (1 - eg) + KNIGHT_MB[1] *eg; break;
             case (PieceType::BISHOP):
-                score += BISHOP_MB[0] * (1 - eg) + BISHOP_MB[1] * eg;
+                score += BISHOP_MB[0] * (1 - eg) + BISHOP_MB[1] *eg; break;
             case (PieceType::ROOK):
-                score += ROOK_MB[0] * (1 - eg) + ROOK_MB[1] * eg;
+                score += ROOK_MB[0] * (1 - eg) + ROOK_MB[1] *eg; break;
             case (PieceType::QUEEN):
-                score += QUEEN_MB[0] * (1 - eg) + QUEEN_MB[1] * eg;
+                score += QUEEN_MB[0] * (1 - eg) + QUEEN_MB[1] *eg; break;
             case (PieceType::KING):
-                score += KING_MB[0] * (1 - eg) + KING_MB[1] * eg;
+                score += KING_MB[0] * (1 - eg) + KING_MB[1] *eg; break;
             default:
                 score += 0;
         };
@@ -300,17 +300,17 @@ int calculateMobility(Board& board, double& eg) {
             PieceType type = board.at<chess::PieceType>(move.from());
             switch (type.internal()) {
                 case (PieceType::PAWN):
-                    score -= PAWN_MB[0] * (1 - eg) + PAWN_MB[1] * eg;
+                    score -= PAWN_MB[0] * (1 - eg) + PAWN_MB[1] *eg; break;
                 case (PieceType::KNIGHT):
-                    score -= KNIGHT_MB[0] * (1 - eg) + KNIGHT_MB[1] * eg;
+                    score -= KNIGHT_MB[0] * (1 - eg) + KNIGHT_MB[1] *eg; break;
                 case (PieceType::BISHOP):
-                    score -= BISHOP_MB[0] * (1 - eg) + BISHOP_MB[1] * eg;
+                    score -= BISHOP_MB[0] * (1 - eg) + BISHOP_MB[1] *eg; break;
                 case (PieceType::ROOK):
-                    score -= ROOK_MB[0] * (1 - eg) + ROOK_MB[1] * eg;
+                    score -= ROOK_MB[0] * (1 - eg) + ROOK_MB[1] *eg; break;
                 case (PieceType::QUEEN):
-                    score -= QUEEN_MB[0] * (1 - eg) + QUEEN_MB[1] * eg;
+                    score -= QUEEN_MB[0] * (1 - eg) + QUEEN_MB[1] *eg; break;
                 case (PieceType::KING):
-                    score -= KING_MB[0] * (1 - eg) + KING_MB[1] * eg;
+                    score -= KING_MB[0] * (1 - eg) + KING_MB[1] *eg; break;
                 default:
                     score -= 0;
             };
@@ -361,6 +361,16 @@ int getCenterEval(const Board& board) {
     return score;
 }
 
+int evalMaterial(Board& board) {
+    int pMaterial = 0;
+    pMaterial += (board.pieces(PieceType::PAWN, Color::WHITE).count() - board.pieces(PieceType::PAWN, Color::BLACK).count()) * PAWN_VALUE;
+    pMaterial += (board.pieces(PieceType::KNIGHT, Color::WHITE).count() - board.pieces(PieceType::KNIGHT, Color::BLACK).count()) * KNIGHT_VALUE;
+    pMaterial += (board.pieces(PieceType::BISHOP, Color::WHITE).count() - board.pieces(PieceType::BISHOP, Color::BLACK).count()) * BISHOP_VALUE;
+    pMaterial += (board.pieces(PieceType::ROOK, Color::WHITE).count() - board.pieces(PieceType::ROOK, Color::BLACK).count()) * ROOK_VALUE;
+    pMaterial += (board.pieces(PieceType::QUEEN, Color::WHITE).count() - board.pieces(PieceType::QUEEN, Color::BLACK).count()) * QUEEN_VALUE;
+    return pMaterial;
+}
+
 int evalBoard(chess::Board& board) {
     GameResult result = board.isGameOver().second;
 
@@ -373,12 +383,7 @@ int evalBoard(chess::Board& board) {
     int score = 0;
 
     //Pure material
-    int pMaterial = 0;
-    pMaterial += (board.pieces(PieceType::PAWN, Color::WHITE).count() - board.pieces(PieceType::PAWN, Color::BLACK).count()) * PAWN_VALUE;
-    pMaterial += (board.pieces(PieceType::KNIGHT, Color::WHITE).count() - board.pieces(PieceType::KNIGHT, Color::BLACK).count()) * KNIGHT_VALUE;
-    pMaterial += (board.pieces(PieceType::BISHOP, Color::WHITE).count() - board.pieces(PieceType::BISHOP, Color::BLACK).count()) * BISHOP_VALUE;
-    pMaterial += (board.pieces(PieceType::ROOK, Color::WHITE).count() - board.pieces(PieceType::ROOK, Color::BLACK).count()) * ROOK_VALUE;
-    pMaterial += (board.pieces(PieceType::QUEEN, Color::WHITE).count() - board.pieces(PieceType::QUEEN, Color::BLACK).count()) * QUEEN_VALUE;
+    int pMaterial = evalMaterial(board);
 
     double phase = (8000.0 - countMaterial(board)) / 8500.0;
     phase = std::clamp(phase, 0.0, 1.0);

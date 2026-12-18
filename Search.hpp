@@ -9,10 +9,11 @@
 #include <cstdint>
 #include <string>
 #include "TT.hpp"
+#include "Utils.hpp"
 
 using namespace stopwatch;
 
-const int INF = INT_MAX;
+const int INF = MATE_SCORE + 10000;
 
 const std::string testFEN = "rnb1kbnr/pp2pppp/2pq4/3pP3/3P4/8/PPP2PPP/RNBQKBNR w KQkq - 1 4";
 
@@ -35,11 +36,38 @@ int positionsSearched = 0;
 bool DISPLAY_STATS = true;
 
 //For search
-const int MAX_DEPTH = 9;
+const int MAX_DEPTH = 20;
 Stopwatch timer = Stopwatch();
+bool stopSearch;
+bool completedFirstSearch = false;
 
+void getPV(Board board, std::vector<Move>& PV) {
+    TTEntry* entry = table.probeEntry(board.hash());
+    while (entry) {
+        PV.push_back(entry->bestMove);
+        board.makeMove(entry->bestMove);
+        entry = table.probeEntry(board.hash());
+    }
+}
+
+void printPV(Board board, Move bestMove=Move::NULL_MOVE) {
+    std::vector<Move> PV {};
+    if (bestMove != Move::NULL_MOVE) {
+        board.makeMove(bestMove);
+        PV.push_back(bestMove);
+    }
+    getPV(board, PV);
+    board.unmakeMove(bestMove);
+    std::cout << "PV: ";
+    for (const Move& move : PV) {
+        std::cout << " " << uci::moveToSan(board, move) << "";
+        board.makeMove(move);
+    }
+    std::cout << "\n";
+}
 
 int qSearch(Board& board, int alpha=-INF, int beta=INF) {
+
     //Stand pat bc f it why not
     int staticEval = evalBoard(board);
     int bestScore = staticEval;
@@ -53,9 +81,12 @@ int qSearch(Board& board, int alpha=-INF, int beta=INF) {
     //I have no idea how ts works, just copied it off CPW.
     Movelist moves;
     chess::movegen::legalmoves<chess::movegen::MoveGenType::CAPTURE>(moves, board);
+
+    //No captures
     if (moves.empty()) {
         return staticEval;
     }
+
     for (const Move& move : moves) {
         board.makeMove(move);
         int score = -qSearch(board, -beta, -alpha);
@@ -75,12 +106,19 @@ int qSearch(Board& board, int alpha=-INF, int beta=INF) {
 }
 
 
-//NOTE: IMPLEMENT THE TTMOVE AS FIRST IN MOVE ORDERING, OR UR GAY
 int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit=5000) {
     //I have no idea how ts works, just copied it off CPW.
     if (depth == 0 || board.isGameOver().second != GameResult::NONE) {
-        return qSearch(board);
+        return qSearch(board, alpha, beta);
+        //return evalBoard(board);
     }
+
+    if (stopSearch && completedFirstSearch) {
+        return 0;
+    }
+
+    //Get OGAlpha
+    int ogAlpha = alpha;
 
     //First, we get if a TT exists (saves us time)
     U64 hash = board.hash();
@@ -118,7 +156,7 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit
         reorderMovelist(moves, moveScores, i);
         const Move& move = moves[i];
         board.makeMove(move);
-        int score = -negamax(board, depth-1, -beta, -alpha);
+        int score = -negamax(board, depth-1, -beta, -alpha, timeLimit);
         board.unmakeMove(move);
         if (score > bestScore) {
             bestScore = score;
@@ -134,13 +172,22 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit
             return bestScore;
         }
 
-        //Timeup: we return a quiescence eval bc we have no more time, so we don't waste any more time searching other moves bc they might not be complete yet
+        //Timeup: we return a constant to unwind ASAP
+        if (stopSearch) {
+            if (completedFirstSearch) {
+                stopSearch = true;
+                return 0;
+            }
+        }
         if (timer.elapsed<Stopwatch::MILLISECONDS>() >= timeLimit) {
-            return qSearch(board);
+            if (completedFirstSearch) {
+                stopSearch = true;
+                return 0;
+            }
         }
     }
 
-    if (bestScore <= alpha) {
+    if (bestScore <= ogAlpha) {
         table.addEntry(TTEntry(hash, bestMove, depth, bestScore, UPPERBOUND));
     } else {
         table.addEntry(TTEntry(hash, bestMove, depth, bestScore, EXACT));
@@ -154,6 +201,8 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit
 //Iterative deepening
 //timeLeft is in milliseconds
 MoveScorePair findBestMove(Board& board, int timeLimit, int maxDepth=MAX_DEPTH) {
+    completedFirstSearch = false;
+    stopSearch = false;
     Move bestMove = Move::NULL_MOVE;
     int depth = 1; 
     int bestScore = -INF;
@@ -202,6 +251,7 @@ MoveScorePair findBestMove(Board& board, int timeLimit, int maxDepth=MAX_DEPTH) 
             }
 
             currentBestEval = -INF;
+            int ogAlpha = alpha;
             for (const Move& move : moves) {
                 board.makeMove(move);
                 int eval = -negamax(board, i, -beta, -alpha, timeLimit);
@@ -213,37 +263,61 @@ MoveScorePair findBestMove(Board& board, int timeLimit, int maxDepth=MAX_DEPTH) 
                     }
                     currentBestMove = move;
                 }
-                if (timer.elapsed<Stopwatch::MILLISECONDS>() >= timeLimit && i > 0) {
+                
+                if (stopSearch && i > 0) {
                     if (DISPLAY_STATS) {
+                        std::cout << "Finished search!\n";
                         std::cout << "Positions searched: " << positionsSearched << "\n";
                         std::cout << "Depth searched to: " << i+1 << ".\n";
-                        std::cout << "Engine's best move" << uci::moveToSan(board, bestMove) << ".\n";
+                        std::cout << "Engine's best move " << uci::moveToSan(board, bestMove) << ".\n";
                         std::cout << "Engine's eval: " << bestScore << ".\n";
-                        std::cout << "Table filled: " << table.getPercentageFilled() << "%\n";
+                        std::cout << "Table filled: " << table.getPercentageFilled() << "%\n\n";
                     }
+                    printPV(board, bestMove);
                     return MoveScorePair(bestMove, bestScore);
                 }
 
             }
             //Check if the score was within the window
-            if (alpha <= currentBestEval && currentBestEval < beta) {
+            if (ogAlpha < currentBestEval && currentBestEval < beta) {
                 break;
             } else {
-                if (currentBestEval < alpha) {
-                    aWindow *= 2;
-                    aWindow = std::clamp(aWindow, -INF, INF);
+                std::cout << "\nActual score: " << currentBestEval << "\n";
+                if (currentBestEval <= ogAlpha) {
+                    aWindow = std::clamp(aWindow * 2, -INF, INF);
+                    std::cout << "\nWidening alpha! New alpha window: " << aWindow << "\n";
                 } else {
-                    bWindow *= 2;
-                    bWindow = std::clamp(bWindow, -INF, INF);
+                    bWindow = std::clamp(bWindow * 2, -INF, INF);
+                    std::cout << "\nWidening beta! New beta window: " << bWindow << "\n";
                 }
             }
         }
 
         bestScore = currentBestEval;
         bestMove = currentBestMove;
+        completedFirstSearch = true;
+
+        if (DISPLAY_STATS) {
+            std::cout << "Finished searching depth!\n";
+            std::cout << "Positions searched: " << positionsSearched << "\n";
+            std::cout << "Depth searched to: " << i+1 << ".\n";
+            std::cout << "Engine's best move " << uci::moveToSan(board, bestMove) << ".\n";
+            std::cout << "Engine's eval: " << bestScore << ".\n";
+            std::cout << "Table filled: " << table.getPercentageFilled() << "%\n\n";
+            //printPV(board, bestMove);
+        }
+    }
+    if (DISPLAY_STATS) {
+        std::cout << "Positions searched: " << positionsSearched << "\n";
+        std::cout << "Depth searched to: " << i+1 << ".\n";
+        std::cout << "Engine's best move " << uci::moveToSan(board, bestMove) << ".\n";
+        std::cout << "Engine's eval: " << bestScore << ".\n";
+        std::cout << "Table filled: " << table.getPercentageFilled() << "%\n\n";
     }
     return MoveScorePair(bestMove, bestScore);
 }
+
+
 
 void testSearch() {
     positionsSearched = 0;
@@ -265,6 +339,6 @@ void testSearch() {
     std::cout << "Table filled: " << table.getPercentageFilled() << "%";
 }
 
-int main() {
-    testSearch();
-}
+// int main() {
+//     testSearch();
+// }

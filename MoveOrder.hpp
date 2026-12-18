@@ -1,8 +1,10 @@
 #pragma once
+#include <climits>
 #include <cmath>
 #include <utility>
 #include <vector>
 #include "Eval.hpp"
+#include "Search.hpp"
 #include "chess.hpp"
 
 
@@ -26,7 +28,7 @@ int scoreMove(Board& board, Move& move, const Move& TTMove) {
     int score = 0;
 
     //For PV Move
-    if (TTMove == move) {
+    if (TTMove == move && TTMove != Move::NULL_MOVE) {
         score += PVBonus;
     }
 
@@ -53,11 +55,17 @@ int scoreMove(Board& board, Move& move, const Move& TTMove) {
     return score;
 }
 
+void swapMoves(Movelist& moves, int i, int j) {
+    Move temp = moves[i];
+    moves[i] = moves[j];
+    moves[j] = temp;
+}
+
 void reorderMovelist(Movelist& moves, std::vector<int>& scores, int currentIndex) {
     Move bestMove;
-    int bestScore = -INFINITY;
+    int bestScore = -INT_MAX;
     int bestIndex = 0;
-    for (int i=currentIndex;i<scores.size();i++) {
+    for (int i=currentIndex;i<scores.size();++i) {
         if (scores[i] > bestScore) {
             bestScore = scores[i];
             bestMove = moves[i];
@@ -65,7 +73,13 @@ void reorderMovelist(Movelist& moves, std::vector<int>& scores, int currentIndex
         }
     }
     std::swap(scores[currentIndex], scores[bestIndex]);
-    std::swap(moves[currentIndex], moves[bestIndex]);
+    swapMoves(moves, currentIndex, bestIndex);
+    if (!(bestMove == moves[currentIndex])) {
+        std::cout << uci::moveToUci(moves[currentIndex]) << " ";
+        std::cout << uci::moveToUci(bestMove);
+        assert(bestMove == moves[currentIndex]);
+        std::abort();
+    }
 }
 
 std::vector<int> generateMoveScores(Board& board, const Move& TTMove) {
