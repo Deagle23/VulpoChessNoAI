@@ -112,14 +112,28 @@ int qSearch(Board& board, int alpha=-INF, int beta=INF) {
     return bestScore;
 }
 
+
+
 int processEval(const int& eval) {
     //If it's a mate score, we subtract eval by 1
-    if (abs(MATE_SCORE - eval) < 100) {
+    if (MATE_SCORE - abs(eval) < 100) {
         return eval - 1;
     } else {
         return eval;
     }
 }
+
+void printEval(int eval) {
+    if (MATE_SCORE - abs(eval) < 100) {
+        //std::cout << "Engine's eval: #" << MATE_SCORE - abs(eval);
+        std::cout << "Engine's eval: " << eval;
+    } else {
+        std::cout << "Engine's eval: " << eval;
+    }
+    std::cout << ".\n";   
+}
+
+
 
 int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit=5000) {
     //I have no idea how ts works, just copied it off CPW.
@@ -285,7 +299,7 @@ MoveScorePair findBestMove(Board& board, int timeLimit, int maxDepth=MAX_DEPTH) 
                         std::cout << "Positions searched: " << positionsSearched << "\n";
                         std::cout << "Depth searched to: " << i+1 << ".\n";
                         std::cout << "Engine's best move " << uci::moveToSan(board, bestMove) << ".\n";
-                        std::cout << "Engine's eval: " << bestScore << ".\n";
+                        printEval(bestScore);
                         std::cout << "Table filled: " << table.getPercentageFilled() << "%\n\n";
                     }
                     //printPV(board, bestMove);
@@ -326,7 +340,7 @@ MoveScorePair findBestMove(Board& board, int timeLimit, int maxDepth=MAX_DEPTH) 
         std::cout << "Positions searched: " << positionsSearched << "\n";
         std::cout << "Depth searched to: " << i+1 << ".\n";
         std::cout << "Engine's best move " << uci::moveToSan(board, bestMove) << ".\n";
-        std::cout << "Engine's eval: " << bestScore << ".\n";
+        printEval(bestScore);
         std::cout << "Table filled: " << table.getPercentageFilled() << "%\n\n";
     }
     return MoveScorePair(bestMove, bestScore);

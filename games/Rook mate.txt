@@ -1,41 +1,5 @@
 [Variant "From Position"]
-[FEN "7k/8/8/8/8/8/1K6/R7 w - - 0 1"]
-1. Ra7 Kg8
-2. Kc2 Kf8
-3. Kc1 Ke8
-4. Ra4 Kd7
-5. Rc4 Kd6
-6. Kd1 Kd5
-7. Ra4 Ke5
-8. Kc1 Kd5
-9. Kb1 Ke5
-10. Ka1 Kd5
-11. Kb1 Ke5
-12. Ka1 Kf6
-13. Re4 Kf5
-14. Re1 Kf4
-15. Kb1 Kf5
-16. Ka1 Kf4
-17. Rd1 Ke4
-18. Kb1 Ke5
-19. Ka1 Kf4
-20. Rd5 Ke3
-21. Kb1 Ke4
-22. Rb5 Kd4
-23. Kc1 Kc3
-24. Rd5 Kb4
-25. Kc2 Kc4
-26. Re5 Kd4
-27. Re1 Kc5
-28. Kd3 Kd5
-29. Re4 Kc6
-30. Kd4 Kd6
-31. Kc4 Kc7
-32. Kc5 Kd7
-33. Re1 Kc7
-34. Rd1 Kb7
-35. Rd7+ Kc8
-36. Kc6 Kb8
-37. Kb6 Kc8
-38. Rd5 Kb8
-39. Rd8# 
+[FEN "8/2k5/8/2K5/8/8/8/3R4 b - - 67 34"]
+1. Kb7 Rd7+
+2. Ka6 Re7
+3. Ka5 Ra7#
