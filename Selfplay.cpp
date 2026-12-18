@@ -24,36 +24,45 @@ const std::string names[] {
     "SHIV SYSTEM"
 };
 
-const int OPENING = 0;
+int OPENING = 0;
 //Milliseconds
-const int THINKING_TIME = 100;
+const int THINKING_TIME = 500;
 
 
 int main() {
-    DISPLAY_STATS = true;
-    Board board = Board(OPENING_FENS[OPENING]);
-    std::ofstream gameFile("./games/" + names[OPENING] + ".txt");
-    //This works, don't get a headache abt it
-    gameFile << "[Variant \"From Position\"]\n";
-    gameFile << "[FEN \"" << OPENING_FENS[OPENING] << "\"]\n";
+    for (int i=0;i<8;i++){  
+        OPENING = i;      
+        DISPLAY_STATS = false;
+        Board board = Board(OPENING_FENS[OPENING]);
+        std::ofstream gameFile("./games/" + names[OPENING] + ".txt");
+        //This works, don't get a headache abt it
+        gameFile << "[Variant \"From Position\"]\n";
+        gameFile << "[FEN \"" << OPENING_FENS[OPENING] << "\"]\n";
 
-    // We'll be doing it in standard notation, 
-    // 1. e4 e5 
-    // 2. d4 d5
-    // etc
-    Move move;
-    int fullMoves = 0;
-    while (board.isGameOver().second == GameResult::NONE) {
-        gameFile << fullMoves << ". ";
-        move = findBestMove(board, THINKING_TIME).move;
-        gameFile << uci::moveToSan(board, move) << " ";
-        board.makeMove(move);
-        gameFile.flush();
+        // We'll be doing it in standard notation, 
+        // 1. e4 e5 
+        // 2. d4 d5
+        // etc
+        Move move;
+        int fullMoves = 1;
+        while (board.isGameOver().second == GameResult::NONE) {
+            gameFile << fullMoves << ". ";
+            move = findBestMove(board, THINKING_TIME).move;
+            gameFile << uci::moveToSan(board, move) << " ";
+            board.makeMove(move);
+            gameFile.flush();
 
-        move = findBestMove(board, THINKING_TIME).move;
-        gameFile << uci::moveToSan(board, move) << "\n";
-        board.makeMove(move);
-        gameFile.flush();
+            if (board.isGameOver().second != GameResult::NONE) {
+                break;
+            }
+
+            move = findBestMove(board, THINKING_TIME).move;
+            gameFile << uci::moveToSan(board, move) << "\n";
+            board.makeMove(move);
+            gameFile.flush();
+            ++fullMoves;
+        }
+        gameFile.close();
+        std::cout << "Finished game " << names[OPENING] << "\n.";
     }
-    gameFile.close();
 }

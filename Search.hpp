@@ -279,7 +279,7 @@ MoveScorePair findBestMove(Board& board, int timeLimit, int maxDepth=MAX_DEPTH) 
                         std::cout << "Engine's eval: " << bestScore << ".\n";
                         std::cout << "Table filled: " << table.getPercentageFilled() << "%\n\n";
                     }
-                    printPV(board, bestMove);
+                    //printPV(board, bestMove);
                     return MoveScorePair(bestMove, bestScore);
                 }
 
