@@ -13,7 +13,7 @@ const std::string OPENING_FENS[] {
     "rnbqkbnr/ppp2ppp/4p3/3p4/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3",     // Hon hon hon (baguette)
     "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq - 0 2",      // wOmAnS gAmBlE
     "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq - 0 2",    // SHIV SYSTEM
-    "8/2k5/8/2K5/8/8/8/3R4 b - - 67 34" //Rook mate
+    "5Q2/R7/2PR4/6k1/4B2p/4PP1P/8/7K w - - 5 75" //Insta mate
 };
 
 const std::string names[] {
@@ -69,6 +69,7 @@ void doGame(int i) {
 }
 
 int main() {
-    for (int i=0;i<8;++i) 
-        doGame(i);
+    // for (int i=0;i<8;++i) 
+    //     doGame(i);
+    doGame(8);
 }

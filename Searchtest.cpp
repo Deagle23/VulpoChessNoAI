@@ -2,7 +2,7 @@
 #include "Search.hpp"
 #include <string>
 
-std::string fen = "6n1/3p3p/5p2/P1k4N/8/3K4/5P2/8 w - - 3 41";
+std::string fen = "5Q2/R7/2PR4/6k1/4B2p/4PP1P/8/7K w - - 5 75";
 
 int main() {
     Board board = Board(fen);

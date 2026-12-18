@@ -117,7 +117,7 @@ int qSearch(Board& board, int alpha=-INF, int beta=INF) {
 int processEval(const int& eval) {
     //If it's a mate score, we subtract eval by 1
     if (MATE_SCORE - abs(eval) < 100) {
-        return eval - 1;
+        return (eval > 0) ? eval - 1 : eval + 1;
     } else {
         return eval;
     }

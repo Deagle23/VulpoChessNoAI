@@ -1,5 +1,6 @@
 [Variant "From Position"]
-[FEN "8/2k5/8/2K5/8/8/8/3R4 b - - 67 34"]
-1. Kb7 Rd7+
-2. Ka6 Re7
-3. Ka5 Ra7#
+[FEN "5Q2/R7/2PR4/6k1/4B2p/4PP1P/8/7K w - - 5 75"]
+1. Kg2 Kh5
+2. Kh1 Kg5
+3. Kg2 Kh5
+4. Kh1 Kg5
