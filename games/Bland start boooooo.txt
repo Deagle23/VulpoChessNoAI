@@ -59,4 +59,11 @@
 57. Rh8+ Ka7
 58. Rxh4 Rh3
 59. Rxh3 gxh3
-60. Nxe6 
+60. Nxe6 h1=Q
+61. Nxc7 h2
+62. Nb5+ Kb6
+63. Nd6 Qd1
+64. Nc8+ Ka6
+65. Nd6 Qxd4+
+66. Kf5 h1=Q
+67. Kg6 
