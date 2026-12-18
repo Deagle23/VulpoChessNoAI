@@ -58,6 +58,7 @@ void printPV(Board board, Move bestMove=Move::NULL_MOVE) {
     }
     getPV(board, PV);
     board.unmakeMove(bestMove);
+    std::cout << "PV length: " << PV.size() << "\n";
     std::cout << "PV: ";
     for (const Move& move : PV) {
         std::cout << " " << uci::moveToSan(board, move) << "";
