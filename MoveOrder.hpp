@@ -21,10 +21,30 @@ Ballright guys, we're gonna have a few ways that we're gonna order the moves.
 
 static const int PVBonus = 500;
 static const int captureBonus = 100;
+static const int killerBonus = 90;
 static const int promotionBonus = 80;
 static const int checkBonus = 30;
+const int MAX_DEPTH = 50;
+Move killers[MAX_DEPTH][2];
 
-int scoreMove(Board& board, Move& move, const Move& TTMove) {
+void addKiller(int ply, const Move& move) {
+    Move* plyKillers = killers[ply];
+    if (plyKillers[0] != move) {
+        plyKillers[1] = plyKillers[0];
+        plyKillers[0] = move;
+    }
+}
+
+bool getKiller(int ply, const Move& move) {
+    Move* plyKillers = killers[ply];
+    if (plyKillers[0] == move || plyKillers[1] == move) {
+        return true;
+    } else {
+        return false;
+    }
+}
+
+int scoreMove(Board& board, Move& move, const Move& TTMove, const int ply) {
     int score = 0;
 
     //For PV Move
@@ -35,6 +55,11 @@ int scoreMove(Board& board, Move& move, const Move& TTMove) {
     //Get if it's a capture
     if (board.isCapture(move)) {
         score += captureBonus;
+    }
+
+    //Now for the killer!
+    if (getKiller(ply, move)) {
+        score += killerBonus;
     }
 
     //Now for the promotion
@@ -82,7 +107,7 @@ void reorderMovelist(Movelist& moves, std::vector<int>& scores, int currentIndex
     }
 }
 
-std::vector<int> generateMoveScores(Board& board, const Move& TTMove) {
+std::vector<int> generateMoveScores(Board& board, const Move& TTMove, const int ply) {
     Movelist moves;
     chess::movegen::legalmoves(moves, board);
     int moveCount = moves.size();
@@ -90,7 +115,7 @@ std::vector<int> generateMoveScores(Board& board, const Move& TTMove) {
 
     //Score em up
     for (int i=0;i<moveCount;i++) {
-        moveScores[i] = scoreMove(board, moves[i], TTMove);
+        moveScores[i] = scoreMove(board, moves[i], TTMove, ply);
     }
     return moveScores;
 

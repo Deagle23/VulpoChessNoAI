@@ -29,10 +29,10 @@ struct MoveScorePair {
 };
 
 //For search
-const int MAX_DEPTH = 50;
 Stopwatch timer = Stopwatch();
 bool stopSearch;
 bool completedFirstSearch = false;
+
 
 //For PV display
 const int MAX_PV_DISPLAY = 10;
@@ -168,7 +168,7 @@ void printEval(int eval) {
 
 
 
-int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit=5000) {
+int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit=5000, int ply=0) {
     //I have no idea how ts works, just copied it off CPW.
     if (depth == 0 || board.isGameOver().second != GameResult::NONE) {
         return qSearch(board, alpha, beta);
@@ -206,9 +206,9 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit
     int moveCount = moves.size();
     std::vector<int> moveScores;
     if (entry) {
-        moveScores = generateMoveScores(board, entry->bestMove);
+        moveScores = generateMoveScores(board, entry->bestMove, ply);
     } else {
-        moveScores = generateMoveScores(board, Move::NULL_MOVE);
+        moveScores = generateMoveScores(board, Move::NULL_MOVE, ply);
     }
         
     Move bestMove;
@@ -218,7 +218,7 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit
         reorderMovelist(moves, moveScores, i);
         const Move& move = moves[i];
         board.makeMove(move);
-        int score = -negamax(board, depth-1, -beta, -alpha, timeLimit);
+        int score = -negamax(board, depth-1, -beta, -alpha, timeLimit, ply + 1);
         board.unmakeMove(move);
         if (score > bestScore) {
             bestScore = score;
@@ -231,6 +231,10 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit
         if (score > beta) {
             bestMove = move;
             table.addEntry(TTEntry(hash, bestMove, depth, bestScore, LOWERBOUND));
+            //Add to kill!
+            if (!board.isCapture(bestMove) && move.promotionType() == PieceType::NONE) {
+                addKiller(ply, bestMove);
+            }
             return processEval(bestScore);
         }
 
