@@ -86,7 +86,7 @@ void handleGo(std::istringstream& iss) {
         std::cout << "info score cp " << move.score << " ";
     }
     std::cout << "time " << diagnostics.timeTaken << " ";
-    std::cout << "depth " << diagnostics.depthSearched << " ";
+    std::cout << "depth " << static_cast<int>(diagnostics.depthSearched) << " ";
     std::cout << "nodes " << diagnostics.positionsSearched << " ";
     std::cout << "nps " << diagnostics.nps << " ";
     std::cout << "hashfull " << diagnostics.hashFull << " ";
