@@ -14,11 +14,11 @@ const int BISHOP_VALUE = 350;
 const int ROOK_VALUE = 500;
 const int QUEEN_VALUE = 900;
 
-const float PAWN_MB[2] {0.5, 1.2};
-const float KNIGHT_MB[2] {2, 0.6};
-const float BISHOP_MB[2] {0.8, 1.5};
-const float ROOK_MB[2] {1.5, 2};
-const float QUEEN_MB[2] {0.6, 3};
+const float PAWN_MB[2] {-1, 3};
+const float KNIGHT_MB[2] {5, 3};
+const float BISHOP_MB[2] {2, 1};
+const float ROOK_MB[2] {4, 2};
+const float QUEEN_MB[2] {1, 3};
 const float KING_MB[2] {-30, 3};
 
 constexpr int TEMPO_BONUS = 50;
