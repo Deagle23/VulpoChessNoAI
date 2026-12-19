@@ -423,7 +423,7 @@ int getCenterEval(const Board& board) {
         }
     }
 
-    return score;
+    return score * CENTRE_BONUS;
 }
 
 int evalMaterial(Board& board) {
