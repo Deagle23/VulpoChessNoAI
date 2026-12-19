@@ -14,12 +14,14 @@ const int BISHOP_VALUE = 350;
 const int ROOK_VALUE = 500;
 const int QUEEN_VALUE = 900;
 
-const float PAWN_MB[2] {-1, 3};
-const float KNIGHT_MB[2] {5, 3};
-const float BISHOP_MB[2] {2, 1};
-const float ROOK_MB[2] {4, 2};
-const float QUEEN_MB[2] {1, 3};
-const float KING_MB[2] {-30, 3};
+const int PAWN_MB[2] {-1, 3};
+const int KNIGHT_MB[2] {5, 3};
+const int BISHOP_MB[2] {2, 1};
+const int ROOK_MB[2] {4, 2};
+const int QUEEN_MB[2] {1, 3};
+const int KING_MB[2] {-3, 3};
+
+const int KING_SLIDING_MB = -3;
 
 constexpr int TEMPO_BONUS = 50;
 constexpr int CONTEMPT = 50;
@@ -295,6 +297,7 @@ int calculateMobility(Board& board, double& eg) {
         };
 
         //The good old switcheroo
+        movegen::legalmoves(moves, board);
         board.makeNullMove();
         for (const Move& move : moves) {
             PieceType type = board.at<chess::PieceType>(move.from());
@@ -324,6 +327,14 @@ int calculateMobility(Board& board, double& eg) {
     }
 
     return score;
+}
+
+int calculateKingSafety(const Board& board, const Color& colour) {
+    Bitboard occ = board.occ();
+    Bitboard friends = board.us(colour);
+    Square sq = board.pieces(PieceType::KING, colour).msb();
+    Bitboard attacks = attacks::queen(sq, occ) & ~friends;
+    return attacks.count() * KING_SLIDING_MB;
 }
 
 int countControlledSquares(const Board& board, Color color) {
@@ -392,6 +403,7 @@ int evalBoard(chess::Board& board) {
     
     //Material imbalance is worse further into the endgame
     score += pMaterial * (1.0 + endgameWeight * 0.5);
+    score += (1 - endgameWeight) * (calculateKingSafety(board, Color::WHITE) - calculateKingSafety(board, Color::BLACK));
 
     //PSQT stuff
 
