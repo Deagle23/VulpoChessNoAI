@@ -28,16 +28,8 @@ struct MoveScorePair {
     MoveScorePair(Move m, int s) : move(m), score(s) {}
 };
 
-//Centipawns
-int WINDOW_SIZE = 40;
-
-//For stats
-int positionsSearched = 0;
-
-bool DISPLAY_STATS = true;
-
 //For search
-const int MAX_DEPTH = 20;
+const int MAX_DEPTH = 50;
 Stopwatch timer = Stopwatch();
 bool stopSearch;
 bool completedFirstSearch = false;
@@ -64,14 +56,55 @@ void printPV(Board board, Move bestMove=Move::NULL_MOVE) {
     }
     getPV(board, PV);
     board.unmakeMove(bestMove);
-    std::cout << "PV length: " << PV.size() << "\n";
-    std::cout << "PV: ";
+    std::cout << "pv";
     for (const Move& move : PV) {
-        std::cout << " " << uci::moveToSan(board, move) << "";
-        board.makeMove(move);
+        std::cout << " " << uci::moveToUci(move) << " ";
     }
     std::cout << "\n";
 }
+
+std::vector<Move> returnPV(Board board, const Move& bestMove=Move::NULL_MOVE) {
+    std::vector<Move> PV {};
+    if (bestMove != Move::NULL_MOVE) {
+        board.makeMove(bestMove);
+        PV.push_back(bestMove);
+    }
+    getPV(board, PV);
+    board.unmakeMove(bestMove);
+    return PV;
+}
+
+struct SearchDiagnostics {
+    uint64_t positionsSearched = 0;
+    uint8_t depthSearched = 0;
+    uint32_t timeTaken = 0;
+    std::vector<Move> PV = {};
+    uint32_t nps = 0; 
+    uint16_t hashFull = 0;
+
+    void reset() {
+        positionsSearched = 0;
+        depthSearched = 0;
+        timeTaken = 0;
+        PV.clear();
+    }
+
+    void update(const Board& board, const Move& bestMove) {
+        PV = returnPV(board, bestMove);
+        nps = positionsSearched / (static_cast<float>(timeTaken) / 1000);
+        hashFull = table.getPercentageFilled() * 10;
+    }
+};
+
+//Centipawns
+int WINDOW_SIZE = 40;
+
+//For stats
+SearchDiagnostics diagnostics;
+
+bool DISPLAY_STATS = true;
+
+
 
 int qSearch(Board& board, int alpha=-INF, int beta=INF) {
 
@@ -222,7 +255,7 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit
         table.addEntry(TTEntry(hash, bestMove, depth, bestScore, EXACT));
     }
 
-    positionsSearched += 1;
+    diagnostics.positionsSearched += 1;
 
     return processEval(bestScore);
 }
@@ -230,6 +263,7 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit
 //Iterative deepening
 //timeLeft is in milliseconds
 MoveScorePair findBestMove(Board& board, int timeLimit, int maxDepth=MAX_DEPTH) {
+    diagnostics.reset();
     completedFirstSearch = false;
     stopSearch = false;
     Move bestMove = Move::NULL_MOVE;
@@ -269,6 +303,7 @@ MoveScorePair findBestMove(Board& board, int timeLimit, int maxDepth=MAX_DEPTH) 
         } else {
             aWindow = bWindow = WINDOW_SIZE;
         }
+        diagnostics.depthSearched += 1;
 
         while (true) {
             if (i == 0) {
@@ -296,13 +331,15 @@ MoveScorePair findBestMove(Board& board, int timeLimit, int maxDepth=MAX_DEPTH) 
                 if (stopSearch && i > 0) {
                     if (DISPLAY_STATS) {
                         std::cout << "Finished search!\n";
-                        std::cout << "Positions searched: " << positionsSearched << "\n";
+                        std::cout << "Positions searched: " << diagnostics.positionsSearched << "\n";
                         std::cout << "Depth searched to: " << i+1 << ".\n";
                         std::cout << "Engine's best move " << uci::moveToSan(board, bestMove) << ".\n";
                         printEval(bestScore);
                         std::cout << "Table filled: " << table.getPercentageFilled() << "%\n\n";
                     }
                     //printPV(board, bestMove);
+                    diagnostics.timeTaken = timeLimit;
+                    diagnostics.update(board, bestMove);
                     return MoveScorePair(bestMove, bestScore);
                 }
 
@@ -337,7 +374,7 @@ MoveScorePair findBestMove(Board& board, int timeLimit, int maxDepth=MAX_DEPTH) 
         // }
     }
     if (DISPLAY_STATS) {
-        std::cout << "Positions searched: " << positionsSearched << "\n";
+        std::cout << "Positions searched: " << diagnostics.positionsSearched << "\n";
         std::cout << "Depth searched to: " << i+1 << ".\n";
         std::cout << "Engine's best move " << uci::moveToSan(board, bestMove) << ".\n";
         printEval(bestScore);
@@ -349,7 +386,7 @@ MoveScorePair findBestMove(Board& board, int timeLimit, int maxDepth=MAX_DEPTH) 
 
 
 void testSearch() {
-    positionsSearched = 0;
+    diagnostics.positionsSearched = 0;
     Stopwatch stopwatch;
     
 
@@ -361,7 +398,7 @@ void testSearch() {
 
     auto ms_elapsed = stopwatch.elapsed();
 
-    std::cout << "Positions searched: " << positionsSearched << "\n";
+    std::cout << "Positions searched: " << diagnostics.positionsSearched << "\n";
     std::cout << "Best move: " << uci::moveToSan(board, pair.move) << ".\n";
     std::cout << "Engine's eval: " << pair.score << ".\n";
     std::cout << "Milliseconds elapsed: " << ms_elapsed << "ms.\n";

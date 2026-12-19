@@ -1,4 +1,6 @@
+#include "Eval.hpp"
 #include "Search.hpp"
+#include "chess.hpp"
 #include <string>
 
 Board board;
@@ -71,7 +73,26 @@ void handleGo(std::istringstream& iss) {
 
     MoveScorePair move = findBestMove(board, moveTime);
     std::string bestMove = uci::moveToUci(move.move);
-    std::cout << "info score cp " << move.score << "\n";
+
+    //For !eval shiii
+    if (MATE_SCORE - abs(move.score) < 100) {
+        if (move.score > 0) {
+            std::cout << "info score mate " << MATE_SCORE - move.score;
+        } else {
+            std::cout << "info score mate " << -MATE_SCORE + move.score;
+        }
+        std::cout << " ";
+    } else {
+        std::cout << "info score cp " << move.score << " ";
+    }
+    std::cout << "time " << diagnostics.timeTaken << " ";
+    std::cout << "depth " << diagnostics.depthSearched << " ";
+    std::cout << "nodes " << diagnostics.positionsSearched << " ";
+    std::cout << "nps " << diagnostics.nps << " ";
+    std::cout << "hashfull " << diagnostics.hashFull << " ";
+    printPV(board, move.move);
+
+
     std::cout << "bestmove " << bestMove << "\n";
 
 
@@ -81,6 +102,7 @@ int main() {
     // Disable I/O buffering so the GUI receives responses immediately
     std::cout.setf(std::ios::unitbuf);
 
+    DISPLAY_STATS = false;
     std::string line;
     while (std::getline(std::cin, line)) {
         std::istringstream iss(line);

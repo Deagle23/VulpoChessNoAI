@@ -19,7 +19,7 @@ const float KNIGHT_MB[2] {2, 0.6};
 const float BISHOP_MB[2] {0.8, 1.5};
 const float ROOK_MB[2] {1.5, 2};
 const float QUEEN_MB[2] {0.6, 3};
-const float KING_MB[2] {-2, 1};
+const float KING_MB[2] {-4, 1};
 
 constexpr int TEMPO_BONUS = 50;
 constexpr int CONTEMPT = 50;
@@ -385,7 +385,7 @@ int evalBoard(chess::Board& board) {
     //Pure material
     int pMaterial = evalMaterial(board);
 
-    double phase = (8000.0 - countMaterial(board)) / 8500.0;
+    double phase = (7500.0 - countMaterial(board)) / 8500.0;
     phase = std::clamp(phase, 0.0, 1.0);
 
     double endgameWeight = phase * phase;
