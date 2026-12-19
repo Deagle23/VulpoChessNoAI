@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <sys/types.h>
+#include <unordered_map>
 #define CHESS_NO_EXCEPTIONS
 #include "chess.hpp"
 #include <iostream>
@@ -121,9 +122,11 @@ const int KING_ENDGAME_TABLE[64] = {
 
 
 //Pawn stuff
-
 const int PAWN_CACHE_SIZE = 8;
 TT pawnCache = TT(PAWN_CACHE_SIZE);
+
+//Attack caches
+Bitboard sqToAttacks[64];
 
 
 const uint64_t fileBitmask = 0x0101010101010101;
@@ -281,18 +284,23 @@ int calculatePieceColourMobility(const Board& board, const PieceType& piece, con
         switch (piece) {
             case KNIGHT:
                 moves = attacks::knight(sq);
+                sqToAttacks[sq.index()] = moves;
                 break;
             case BISHOP:
                 moves = attacks::bishop(sq, occ);
+                sqToAttacks[sq.index()] = moves;
                 break;
             case ROOK:
                 moves = attacks::rook(sq, occ);
+                sqToAttacks[sq.index()] = moves;
                 break;
             case QUEEN:
                 moves = attacks::queen(sq, occ);
+                sqToAttacks[sq.index()] = moves;
                 break;
             case KING:
                 moves = attacks::king(sq);
+                sqToAttacks[sq.index()] = moves;
                 break;
             default:
                 break;
@@ -379,13 +387,13 @@ Bitboard getAttacks(const Board& board, const Square& sq, const PieceType& piece
         case PAWN:
             return attacks::pawn(colour, sq);
         case KNIGHT:
-            return attacks::knight(sq);
+            return sqToAttacks[sq.index()];
         case BISHOP:
-            return attacks::bishop(sq, board.occ());
+            return sqToAttacks[sq.index()];
         case ROOK:
-            return attacks::rook(sq, board.occ());
+            return sqToAttacks[sq.index()];
         case QUEEN:
-            return attacks::queen(sq, board.occ());
+            return sqToAttacks[sq.index()];
         default: return 0;
     }
 }
