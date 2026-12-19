@@ -77,7 +77,7 @@ int evalBoardTest(chess::Board& board) {
     printTime("PSQT: ", s.elapsed<Stopwatch::NANOSECONDS>());
 
     s.start();
-    int mobility = calculateMobility(board, endgameWeight, moves);
+    int mobility = calculateMobility(board, endgameWeight);
     printTime("Mobility: ", s.elapsed<Stopwatch::NANOSECONDS>());
 
     score += mobility;
