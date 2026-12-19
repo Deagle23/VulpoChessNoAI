@@ -122,7 +122,7 @@ const int KING_ENDGAME_TABLE[64] = {
 
 //Pawn stuff
 
-const int PAWN_CACHE_SIZE = 2;
+const int PAWN_CACHE_SIZE = 8;
 TT pawnCache = TT(PAWN_CACHE_SIZE);
 
 
@@ -133,7 +133,7 @@ const int STACKED_PENALTY = 30;
 uint8_t getFile(uint64_t bb, int f) {
     uint8_t file = 0;
     for (int i=0;i<8;i++) {
-        file += ((bb >> (f + 8 * i)) & 1) * pow(2, i);
+        file += ((bb >> (f + 8 * i)) & 1) * (1 << i);
     }
     return file;
 }
@@ -374,18 +374,54 @@ int getPieceValue(PieceType piece) {
     }
 }
 
+Bitboard getAttacks(const Board& board, const Square& sq, const PieceType& piece, const Color& colour) {
+    switch(piece) {
+        case PAWN:
+            return attacks::pawn(colour, sq);
+        case KNIGHT:
+            return attacks::knight(sq);
+        case BISHOP:
+            return attacks::bishop(sq, board.occ());
+        case ROOK:
+            return attacks::rook(sq, board.occ());
+        case QUEEN:
+            return attacks::queen(sq, board.occ());
+        default: return 0;
+    }
+}
+
 int getCenterEval(const Board& board) {
     int score = 0;
     U64 centerMask = 0x0000001818000000;
     // score += attacks::attackers(board, Color::WHITE, Square::SQ_E4).count() - attacks::attackers(board, Color::BLACK, Square::SQ_E4).count();
     // score += attacks::attackers(board, Color::WHITE, Square::SQ_E5).count() - attacks::attackers(board, Color::BLACK, Square::SQ_E5).count();
     // score += attacks::attackers(board, Color::WHITE, Square::SQ_D4).count() - attacks::attackers(board, Color::BLACK, Square::SQ_D4).count();
-    // score += attacks::attackers(board, Color::WHITE, Square::SQ_D5).count() - attacks::attackers(board, Color::BLACK, Square::SQ_D4).count();
+    // score += attacks::attackers(board, Color::WHITE, Square::SQ_D5).count() - attacks::attackers(board, Color::BLACK, Square::SQ_D5).count();
 
-    //For white (reward pawns in the center)
-    score += (board.pieces(PieceType::PAWN, Color::WHITE) & centerMask).count();
-    
-    score -= (board.pieces(PieceType::PAWN, Color::BLACK) & centerMask).count();
+    Bitboard bb;
+    //PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, NONE
+    Color c = Color::WHITE;
+    for (int i=0;i<6;++i) {
+        auto type = static_cast<PieceType::underlying>(i);
+        bb = board.pieces(PieceType(type), c);
+        Bitboard atk;
+        while (bb) {
+            Square sq = bb.pop();
+            atk = centerMask & getAttacks(board, sq, type, c);
+            score += atk.count();
+        }
+    }
+    c = Color::BLACK;
+    for (int i=0;i<6;++i) {
+        auto type = static_cast<PieceType::underlying>(i);
+        bb = board.pieces(PieceType(type), c);
+        Bitboard atk;
+        while (bb) {
+            Square sq = bb.pop();
+            atk = centerMask & getAttacks(board, sq, type, c);
+            score -= atk.count();
+        }
+    }
 
     return score;
 }
@@ -414,6 +450,14 @@ int gameOverScore(const Board& board, const Movelist& moves) {
     return 0;
 }
 
+double getEgweight(const Board& board) {
+    double phase = (7500.0 - countMaterial(board)) / 8500.0;
+    phase = std::clamp(phase, 0.0, 1.0);
+
+    double endgameWeight = phase * phase;
+    return endgameWeight;
+}
+
 int evalBoard(chess::Board& board) {
 
     GameResult result = board.isGameOver().second;
@@ -428,10 +472,7 @@ int evalBoard(chess::Board& board) {
     //Pure material
     int pMaterial = evalMaterial(board);
 
-    double phase = (7500.0 - countMaterial(board)) / 8500.0;
-    phase = std::clamp(phase, 0.0, 1.0);
-
-    double endgameWeight = phase * phase;
+    double endgameWeight = getEgweight(board);
     
     //Material imbalance is worse further into the endgame
     score += pMaterial * (1.0 + endgameWeight * 0.5);

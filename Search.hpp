@@ -225,9 +225,24 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit
     for (int i=0;i<moveCount;i++) {
         reorderMovelist(moves, moveScores, i);
         const Move& move = moves[i];
+
+        int reduction = 0;
+        bool reduced = false;
+        if (depth >= 3) {
+            reduction = std::clamp(i - 6, 0, depth - 2);
+            reduced = reduction > 0;
+        }
+
         board.makeMove(move);
-        int score = -negamax(board, depth-1, -beta, -alpha, timeLimit, ply + 1);
+        int score = -negamax(board, depth-1-reduction, -beta, -alpha, timeLimit, ply + 1);
         board.unmakeMove(move);
+
+        if (reduced && score > alpha) {
+            board.makeMove(move);
+            int score = -negamax(board, depth-1, -beta, -alpha, timeLimit, ply + 1);
+            board.unmakeMove(move);
+        } 
+
         if (score > bestScore) {
             bestScore = score;
             bestMove = move;
