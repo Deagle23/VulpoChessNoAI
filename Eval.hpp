@@ -19,7 +19,7 @@ const float KNIGHT_MB[2] {2, 0.6};
 const float BISHOP_MB[2] {0.8, 1.5};
 const float ROOK_MB[2] {1.5, 2};
 const float QUEEN_MB[2] {0.6, 3};
-const float KING_MB[2] {-4, 1};
+const float KING_MB[2] {-10, 3};
 
 constexpr int TEMPO_BONUS = 50;
 constexpr int CONTEMPT = 50;
