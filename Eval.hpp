@@ -431,7 +431,7 @@ int getCenterEval(const Board& board) {
         }
     }
 
-    return score * CENTRE_BONUS;
+    return score;
 }
 
 int evalMaterial(Board& board) {
@@ -468,7 +468,7 @@ double getEgweight(const Board& board) {
 
 int evalBoard(chess::Board& board) {
 
-    GameResult result = board.isGameOver().second;
+    //GameResult result = board.isGameOver().second;
 
     Movelist moves;
     movegen::legalmoves(moves, board);
