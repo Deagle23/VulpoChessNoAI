@@ -79,7 +79,7 @@ void handleGo(std::istringstream& iss) {
         if (move.score > 0) {
             std::cout << "info score mate " << MATE_SCORE - move.score;
         } else {
-            std::cout << "info score mate " << -MATE_SCORE + move.score;
+            std::cout << "info score mate " << -MATE_SCORE - move.score;
         }
         std::cout << " ";
     } else {
