@@ -12,6 +12,8 @@
 #include "TT.hpp"
 #include "Utils.hpp"
 
+//cp ./bin/UCIWrapper /Users/zhengxinliu/Documents/cutechess/bots/Newbot 
+
 using namespace stopwatch;
 
 const int INF = MATE_SCORE + 10000;
@@ -138,7 +140,7 @@ int qSearch(Board& board, int alpha=-INF, int beta=INF) {
             }
         }
         //Opponent would never allow this, prune it *snip*
-        if (score > beta) {
+        if (score >= beta) {
             return bestScore;
         }
     }
@@ -166,6 +168,12 @@ void printEval(int eval) {
     std::cout << ".\n";   
 }
 
+void clearKillers() {
+    for (int ply = 0; ply < MAX_DEPTH; ++ply) {
+        killers[ply][0] = Move::NULL_MOVE;
+        killers[ply][1] = Move::NULL_MOVE;
+    }
+}
 
 
 int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit=5000, int ply=0) {
@@ -228,7 +236,7 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit
             }
         }
         //Opponent would never allow this, prune it *snip*
-        if (score > beta) {
+        if (score >= beta) {
             bestMove = move;
             table.addEntry(TTEntry(hash, bestMove, depth, bestScore, LOWERBOUND));
             //Add to kill!
@@ -267,6 +275,7 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit
 //Iterative deepening
 //timeLeft is in milliseconds
 MoveScorePair findBestMove(Board& board, int timeLimit, int maxDepth=MAX_DEPTH) {
+    clearKillers();
     diagnostics.reset();
     completedFirstSearch = false;
     stopSearch = false;

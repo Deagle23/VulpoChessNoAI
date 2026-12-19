@@ -39,76 +39,72 @@ void printTime(std::string processName, int timeTaken) {
 }
 
 int evalBoardTest(chess::Board& board) {
-    Stopwatch stopwatch;
+    Stopwatch s;
+
     GameResult result = board.isGameOver().second;
 
-    if (result != GameResult::NONE) {
-        if (result == GameResult::DRAW) {return -CONTEMPT;}
-        //Lost
-        else return -MATE_SCORE;
-    }   
+    Movelist moves;
+    movegen::legalmoves(moves, board);
 
-    int score = 0;
+    int score = gameOverScore(board, moves);
+    if (score != 0) {
+        return score;
+    }
 
+    //Pure material
+    s.start();
+    int pMaterial = evalMaterial(board);
 
-    stopwatch.start();
-    //Pure material test
-    int pMaterial = 0;
-    pMaterial += (board.pieces(PieceType::PAWN, Color::WHITE).count() - board.pieces(PieceType::PAWN, Color::BLACK).count()) * PAWN_VALUE;
-    pMaterial += (board.pieces(PieceType::KNIGHT, Color::WHITE).count() - board.pieces(PieceType::KNIGHT, Color::BLACK).count()) * KNIGHT_VALUE;
-    pMaterial += (board.pieces(PieceType::BISHOP, Color::WHITE).count() - board.pieces(PieceType::BISHOP, Color::BLACK).count()) * BISHOP_VALUE;
-    pMaterial += (board.pieces(PieceType::ROOK, Color::WHITE).count() - board.pieces(PieceType::ROOK, Color::BLACK).count()) * ROOK_VALUE;
-    pMaterial += (board.pieces(PieceType::QUEEN, Color::WHITE).count() - board.pieces(PieceType::QUEEN, Color::BLACK).count()) * QUEEN_VALUE;
-    printTime("Pure Material", stopwatch.elapsed<Stopwatch::NANOSECONDS>());
-
-    double phase = (8000.0 - countMaterial(board)) / 8500.0;
+    double phase = (7500.0 - countMaterial(board)) / 8500.0;
     phase = std::clamp(phase, 0.0, 1.0);
 
     double endgameWeight = phase * phase;
     
     //Material imbalance is worse further into the endgame
     score += pMaterial * (1.0 + endgameWeight * 0.5);
+    score += (1 - endgameWeight) * (calculateKingSafety(board, Color::WHITE) - calculateKingSafety(board, Color::BLACK));
+    printTime("Pure material: ", s.elapsed<Stopwatch::NANOSECONDS>());
 
     //PSQT stuff
-    stopwatch.start();
+
+    s.start();
     score += returnPSQT(board, PieceType::PAWN, endgameWeight);
     score += returnPSQT(board, PieceType::KNIGHT, endgameWeight);
     score += returnPSQT(board, PieceType::BISHOP, endgameWeight);
     score += returnPSQT(board, PieceType::ROOK, endgameWeight);
     score += returnPSQT(board, PieceType::QUEEN, endgameWeight);
     score += returnPSQT(board, PieceType::KING, endgameWeight);
-    printTime("PSQT", stopwatch.elapsed<Stopwatch::NANOSECONDS>());
+    printTime("PSQT: ", s.elapsed<Stopwatch::NANOSECONDS>());
 
-    stopwatch.start();
-    int mobility = calculateMobility(board, endgameWeight);
-    printTime("Mobility", stopwatch.elapsed<Stopwatch::NANOSECONDS>());
-    
+    s.start();
+    int mobility = calculateMobility(board, endgameWeight, moves);
+    printTime("Mobility: ", s.elapsed<Stopwatch::NANOSECONDS>());
+
     score += mobility;
-    stopwatch.start();
+    s.start();
     score += getCenterEval(board);
-    printTime("Center Eval", stopwatch.elapsed<Stopwatch::NANOSECONDS>());
-
+    printTime("Center eval: ", s.elapsed<Stopwatch::NANOSECONDS>());
+    
+    s.start();
     //Calculate pawn thingies
     U64 pawnHash = board.getPawnHashes();
-    std::cout << pawnHash << std::endl;
-    std::cout << board.getPawnHashes();
-    stopwatch.start();
+    // std::cout << pawnHash;
+    // std::cout << board.getPawnHashes();
     TTEntry* entry = pawnCache.probeEntry(pawnHash);
     int pawnScore;
     
     if (entry == nullptr) {
         pawnScore = evalPawns(board);
-        pawnCache.addEntry(TTEntry(pawnHash, Move::NULL_MOVE, 0, pawnScore, NodeType::NONE));
+        pawnCache.addEntry(TTEntry(pawnHash, Move::NULL_MOVE, 0, pawnScore, NodeType::EXACT));
     } else {
         pawnScore = entry->score;
-        std::cout << "Cache hit";
+        //std::cout << "Cache hit";
     }
         
 
 
     score += pawnScore;
-    printTime("Pawn Eval", stopwatch.elapsed<Stopwatch::NANOSECONDS>());
-
+    printTime("Pawn eval: ", s.elapsed<Stopwatch::NANOSECONDS>());
 
     //Tempo stuff idk why this is like this in the CP wiki
     score += TEMPO_BONUS;

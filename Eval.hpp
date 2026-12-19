@@ -270,11 +270,10 @@ int returnPSQT(const Board& board, PieceType type, double egweight) {
     return score;
 }
 
-int calculateMobility(Board& board, double& eg) {
+int calculateMobility(Board& board, double& eg, const Movelist& legals) {
     double score = 0;
 
-    Movelist moves;
-    movegen::legalmoves(moves, board);
+    Movelist moves = legals;
 
     //Assume White first (no racism)
     for (const Move& move : moves) {
@@ -365,10 +364,17 @@ int getPieceValue(PieceType piece) {
 
 int getCenterEval(const Board& board) {
     int score = 0;
-    score += attacks::attackers(board, Color::WHITE, Square::SQ_E4).count() - attacks::attackers(board, Color::BLACK, Square::SQ_E4).count();
-    score += attacks::attackers(board, Color::WHITE, Square::SQ_E5).count() - attacks::attackers(board, Color::BLACK, Square::SQ_E5).count();
-    score += attacks::attackers(board, Color::WHITE, Square::SQ_D4).count() - attacks::attackers(board, Color::BLACK, Square::SQ_D4).count();
-    score += attacks::attackers(board, Color::WHITE, Square::SQ_D4).count() - attacks::attackers(board, Color::BLACK, Square::SQ_D4).count();
+    U64 centerMask = 0x0000001818000000;
+    // score += attacks::attackers(board, Color::WHITE, Square::SQ_E4).count() - attacks::attackers(board, Color::BLACK, Square::SQ_E4).count();
+    // score += attacks::attackers(board, Color::WHITE, Square::SQ_E5).count() - attacks::attackers(board, Color::BLACK, Square::SQ_E5).count();
+    // score += attacks::attackers(board, Color::WHITE, Square::SQ_D4).count() - attacks::attackers(board, Color::BLACK, Square::SQ_D4).count();
+    // score += attacks::attackers(board, Color::WHITE, Square::SQ_D5).count() - attacks::attackers(board, Color::BLACK, Square::SQ_D4).count();
+
+    //For white (reward pawns in the center)
+    score += (board.pieces(PieceType::PAWN, Color::WHITE) & centerMask).count();
+    
+    score -= (board.pieces(PieceType::PAWN, Color::BLACK) & centerMask).count();
+
     return score;
 }
 
@@ -382,17 +388,31 @@ int evalMaterial(Board& board) {
     return pMaterial;
 }
 
+int gameOverScore(const Board& board, const Movelist& moves) {
+    if (moves.empty()) {
+        if (board.inCheck()) {
+            return -MATE_SCORE;
+        } else {
+            return -CONTEMPT;
+        }
+    }
+    if (board.isInsufficientMaterial() || board.isRepetition()) {
+        return -CONTEMPT;
+    }
+    return 0;
+}
+
 int evalBoard(chess::Board& board) {
+
     GameResult result = board.isGameOver().second;
 
-    if (result != GameResult::NONE) {
-        if (result == GameResult::DRAW) {return -CONTEMPT;}
-        //Lost
-        else return -MATE_SCORE;
-    }   
+    Movelist moves;
+    movegen::legalmoves(moves, board);
 
-    int score = 0;
-
+    int score = gameOverScore(board, moves);
+    if (score != 0) {
+        return score;
+    }
     //Pure material
     int pMaterial = evalMaterial(board);
 
@@ -414,10 +434,10 @@ int evalBoard(chess::Board& board) {
     score += returnPSQT(board, PieceType::QUEEN, endgameWeight);
     score += returnPSQT(board, PieceType::KING, endgameWeight);
 
-    int mobility = calculateMobility(board, endgameWeight);
+    int mobility = calculateMobility(board, endgameWeight, moves);
 
     score += mobility;
-    score += getCenterEval(board);
+    score += getCenterEval(board) * CENTRE_BONUS;
 
     //Calculate pawn thingies
     U64 pawnHash = board.getPawnHashes();
