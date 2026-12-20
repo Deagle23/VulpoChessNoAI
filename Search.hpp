@@ -103,7 +103,7 @@ struct SearchDiagnostics {
 };
 
 //Centipawns
-int WINDOW_SIZE = 40;
+int WINDOW_SIZE = 25;
 
 //For stats
 SearchDiagnostics diagnostics;
