@@ -5,6 +5,8 @@
 
 Board board;
 
+//install ./bin/UCIWrapper ../cutechess/bots/Newbot2
+
 void handlePos(std::istringstream& iss) {
     std::string token;
     iss >> token;

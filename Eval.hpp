@@ -8,6 +8,9 @@
 #include "TT.hpp"
 #include "Utils.hpp"
 
+//install ./bin/UCIWrapper ../cutechess/bots/Newbot2
+
+
 using namespace chess;
 
 const int PAWN_VALUE = 100;
