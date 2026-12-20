@@ -112,7 +112,7 @@ bool DISPLAY_STATS = true;
 
 
 int qSearch(Board& board, int alpha=-INF, int beta=INF) {
-
+    diagnostics.positionsSearched++;
     //Stand pat bc f it why not
     int staticEval = evalBoard(board);
     int bestScore = staticEval;
@@ -180,6 +180,7 @@ void clearKillers() {
 
 
 int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit=5000, int ply=0) {
+    diagnostics.positionsSearched++;
     //I have no idea how ts works, just copied it off CPW.
     if (depth == 0 || board.isGameOver().second != GameResult::NONE) {
         return qSearch(board, alpha, beta);
@@ -286,8 +287,6 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit
     } else {
         table.addEntry(TTEntry(hash, bestMove, depth, bestScore, EXACT));
     }
-
-    diagnostics.positionsSearched += 1;
 
     return processEval(bestScore);
 }
