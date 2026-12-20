@@ -37,6 +37,7 @@ bool completedFirstSearch = false;
 const int reductionAmount = 2;
 //After x moves we reduce the amount
 const int reductionCutoff = 8;
+const int nmpReduction = 3;
 
 
 //For PV display
@@ -182,7 +183,7 @@ void clearKillers() {
 int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit=5000, int ply=0) {
     diagnostics.positionsSearched++;
     //I have no idea how ts works, just copied it off CPW.
-    if (depth == 0 || board.isGameOver().second != GameResult::NONE) {
+    if (depth <= 0 || board.isGameOver().second != GameResult::NONE) {
         return qSearch(board, alpha, beta);
         //return evalBoard(board);
     }
@@ -211,6 +212,17 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit
             }
         }
         TTMove = entry->bestMove;
+    }
+
+    //Null move pruning: if it's not zugzwang, check etc. and we skip a move and it's too good, it's defo too good
+    bool nmp = (!board.inCheck() && getEgweight(board) < 0.6 && depth > nmpReduction);
+    if (nmp) {
+        board.makeNullMove();
+        int score = -negamax(board, depth - reductionAmount, -beta, -beta-1);
+        board.unmakeNullMove();
+        if (score >= beta) {
+            return score;
+        }
     }
 
     Movelist moves;
