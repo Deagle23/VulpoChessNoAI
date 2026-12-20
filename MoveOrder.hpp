@@ -19,7 +19,7 @@ Ballright guys, we're gonna have a few ways that we're gonna order the moves.
 
 */
 
-static const int PVBonus = 500;
+static const int PVBonus = 3000;
 static const int captureBonus = 100;
 static const int killerBonus = 90;
 static const int promotionBonus = 80;
@@ -44,6 +44,16 @@ bool getKiller(int ply, const Move& move) {
     }
 }
 
+int MVV_LVA(const Board& board, Move& move) {
+    if (move.typeOf() == Move::ENPASSANT) {
+        return PAWN_VALUE * 10 - PAWN_VALUE;
+    }
+    PieceType f = board.at(move.from()).type();
+    PieceType captured = board.at(move.to()).type();
+
+    return getPieceValue(captured) * 10 - getPieceValue(f);
+}
+
 int scoreMove(Board& board, Move& move, const Move& TTMove, const int ply) {
     int score = 0;
 
@@ -54,7 +64,7 @@ int scoreMove(Board& board, Move& move, const Move& TTMove, const int ply) {
 
     //Get if it's a capture
     if (board.isCapture(move)) {
-        score += captureBonus;
+        score += captureBonus + MVV_LVA(board, move);
     }
 
     //Now for the killer!

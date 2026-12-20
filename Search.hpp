@@ -34,6 +34,9 @@ struct MoveScorePair {
 Stopwatch timer = Stopwatch();
 bool stopSearch;
 bool completedFirstSearch = false;
+const int reductionAmount = 2;
+//After x moves we reduce the amount
+const int reductionCutoff = 8;
 
 
 //For PV display
@@ -229,17 +232,19 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit
         int reduction = 0;
         bool reduced = false;
         if (depth >= 3) {
-            reduction = std::clamp(i - 6, 0, depth - 2);
+            reduction = (i > reductionCutoff) ? reductionAmount : 0;
             reduced = reduction > 0;
         }
 
+        //LMR
         board.makeMove(move);
         int score = -negamax(board, depth-1-reduction, -beta, -alpha, timeLimit, ply + 1);
         board.unmakeMove(move);
 
+        //If it unexpectedly goes above alpha, it's worth a re-search
         if (reduced && score > alpha) {
             board.makeMove(move);
-            int score = -negamax(board, depth-1, -beta, -alpha, timeLimit, ply + 1);
+            score = -negamax(board, depth-1, -beta, -alpha, timeLimit, ply + 1);
             board.unmakeMove(move);
         } 
 
