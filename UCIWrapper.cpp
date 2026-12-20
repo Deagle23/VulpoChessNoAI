@@ -5,6 +5,8 @@
 
 Board board;
 
+//rm -f ../cutechess/bots/Newbot2 && cp ./bin/UCIWrapper ../cutechess/bots/Newbot2 && xattr -c ../cutechess/bots/Newbot2 && codesign -s - --force ../cutechess/bots/Newbot2
+
 void handlePos(std::istringstream& iss) {
     std::string token;
     iss >> token;
