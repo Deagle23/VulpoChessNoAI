@@ -214,7 +214,7 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit
         TTMove = entry->bestMove;
     }
 
-    //Null move pruning: if it's not zugzwang, check etc. and we skip a move and it's too good, it's defo too good
+    //Null move pruning: if it's not zugzwang, check etc. and we skip a move and it's too good, it's defo too good!
     bool nmp = (!board.inCheck() && getEgweight(board) < 0.6 && depth > nmpReduction);
     if (nmp) {
         board.makeNullMove();
