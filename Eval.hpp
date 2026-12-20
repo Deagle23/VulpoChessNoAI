@@ -382,6 +382,14 @@ int evalMaterial(Board& board) {
     return pMaterial;
 }
 
+double getEgweight(const Board& board) {
+    double phase = (7500.0 - countMaterial(board)) / 8500.0;
+    phase = std::clamp(phase, 0.0, 1.0);
+
+    double endgameWeight = phase * phase;
+    return endgameWeight;
+}
+
 int evalBoard(chess::Board& board) {
     GameResult result = board.isGameOver().second;
 
@@ -439,8 +447,7 @@ int evalBoard(chess::Board& board) {
     score += pawnScore;
 
     //Tempo stuff idk why this is like this in the CP wiki
-    score += TEMPO_BONUS;
 
 
-    return board.sideToMove() == Color::WHITE ? score : -score;
+    return (board.sideToMove() == Color::WHITE ? score : -score) + TEMPO_BONUS;
 }
