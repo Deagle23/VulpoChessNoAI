@@ -27,6 +27,7 @@ const int QUEEN_MB[2] {1, 3};
 const int KING_MB[2] {-3, 3};
 
 const int KING_SLIDING_MB = -3;
+const float OTHER_SIDE_MOBILITY_BONUS = 1.5;
 
 constexpr int TEMPO_BONUS = 50;
 constexpr int CONTEMPT = 50;
@@ -277,11 +278,12 @@ int returnPSQT(const Board& board, PieceType type, double egweight) {
     return score;
 }
 
-int calculatePieceColourMobility(const Board& board, const PieceType& piece, const Color& colour) {
+int calculatePieceColourMobility(const Board& board, const PieceType& piece, const Color& colour, const double& eg) {
     Bitboard pieceBoard = board.pieces(piece, colour);
     Bitboard occ = board.occ();
     Bitboard valids = ~board.us(colour);
     int score = 0;
+    U64 otherSideMask = 0xFFFFFFFF00000000;
 
     while (pieceBoard) {
         Square sq = pieceBoard.pop();
@@ -310,7 +312,14 @@ int calculatePieceColourMobility(const Board& board, const PieceType& piece, con
             default:
                 break;
         }
-        score += (moves & valids).count();
+        moves = moves & valids;
+        if (colour == Color::WHITE) {
+            score += (moves & ~otherSideMask).count();
+            score += ((moves & otherSideMask).count() * OTHER_SIDE_MOBILITY_BONUS) * (1-eg);
+        } else {
+            score += (moves & otherSideMask).count();
+            score += ((moves & ~otherSideMask).count() * OTHER_SIDE_MOBILITY_BONUS) * (1-eg);
+        }
     }
     return score;
 }
@@ -318,7 +327,7 @@ int calculatePieceColourMobility(const Board& board, const PieceType& piece, con
 int calculatePieceMobility(const Board& board, double& eg, const PieceType& piece) {
     double score = 0;
 
-    double white = calculatePieceColourMobility(board, piece, Color::WHITE);
+    double white = calculatePieceColourMobility(board, piece, Color::WHITE, eg);
     //std::cout << "White: " << white << " ";
     switch (piece.internal()) {
         case PieceType::KNIGHT: score += white * (KNIGHT_MB[0] * (1-eg) + KNIGHT_MB[1] * eg); break;
@@ -329,7 +338,7 @@ int calculatePieceMobility(const Board& board, double& eg, const PieceType& piec
         default: break;
     }
     
-    double black = calculatePieceColourMobility(board, piece, Color::BLACK);
+    double black = calculatePieceColourMobility(board, piece, Color::BLACK, eg);
     //std::cout << black << std::endl;
     switch (piece.internal()) {
         case PieceType::KNIGHT: score -= black * (KNIGHT_MB[0] * (1-eg) + KNIGHT_MB[1] * eg); break;
@@ -466,7 +475,7 @@ int gameOverScore(const Board& board, const Movelist& moves) {
 }
 
 double getEgweight(const Board& board) {
-    double phase = (7500.0 - countMaterial(board)) / 8500.0;
+    double phase = (8500.0 - countMaterial(board)) / 8500.0;
     phase = std::clamp(phase, 0.0, 1.0);
 
     double endgameWeight = phase * phase;
