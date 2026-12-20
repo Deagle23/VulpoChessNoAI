@@ -218,7 +218,7 @@ int negamax(Board& board, int depth, int alpha=-INF, int beta=INF, int timeLimit
     bool nmp = (!board.inCheck() && getEgweight(board) < 0.6 && depth > nmpReduction);
     if (nmp) {
         board.makeNullMove();
-        int score = -negamax(board, depth - reductionAmount, -beta, -beta-1);
+        int score = -negamax(board, depth - nmpReduction, -beta, -(beta-1));
         board.unmakeNullMove();
         if (score >= beta) {
             return score;
