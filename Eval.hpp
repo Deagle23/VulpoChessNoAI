@@ -1,10 +1,15 @@
 #pragma once
 #include <cstdint>
 #include <sys/types.h>
+#include <unordered_map>
 #define CHESS_NO_EXCEPTIONS
 #include "chess.hpp"
 #include <iostream>
 #include "TT.hpp"
+#include "Utils.hpp"
+
+//install ./bin/UCIWrapper ../cutechess/bots/Newbot2
+
 
 using namespace chess;
 
@@ -121,9 +126,11 @@ const int KING_ENDGAME_TABLE[64] = {
 
 
 //Pawn stuff
-
-const int PAWN_CACHE_SIZE = 2;
+const int PAWN_CACHE_SIZE = 8;
 TT pawnCache = TT(PAWN_CACHE_SIZE);
+
+//Attack caches
+Bitboard sqToAttacks[64];
 
 
 const uint64_t fileBitmask = 0x0101010101010101;
@@ -133,7 +140,7 @@ const int STACKED_PENALTY = 30;
 uint8_t getFile(uint64_t bb, int f) {
     uint8_t file = 0;
     for (int i=0;i<8;i++) {
-        file += ((bb >> (f + 8 * i)) & 1) * pow(2, i);
+        file += ((bb >> (f + 8 * i)) & 1) * (1 << i);
     }
     return file;
 }
@@ -270,61 +277,80 @@ int returnPSQT(const Board& board, PieceType type, double egweight) {
     return score;
 }
 
-int calculateMobility(Board& board, double& eg) {
+int calculatePieceColourMobility(const Board& board, const PieceType& piece, const Color& colour) {
+    Bitboard pieceBoard = board.pieces(piece, colour);
+    Bitboard occ = board.occ();
+    Bitboard valids = ~board.us(colour);
+    int score = 0;
+
+    while (pieceBoard) {
+        Square sq = pieceBoard.pop();
+        Bitboard moves = 0;
+        switch (piece.internal()) {
+            case PieceType::KNIGHT:
+                moves = attacks::knight(sq);
+                sqToAttacks[sq.index()] = moves;
+                break;
+            case PieceType::BISHOP:
+                moves = attacks::bishop(sq, occ);
+                sqToAttacks[sq.index()] = moves;
+                break;
+            case PieceType::ROOK:
+                moves = attacks::rook(sq, occ);
+                sqToAttacks[sq.index()] = moves;
+                break;
+            case PieceType::QUEEN:
+                moves = attacks::queen(sq, occ);
+                sqToAttacks[sq.index()] = moves;
+                break;
+            case PieceType::KING:
+                moves = attacks::king(sq);
+                sqToAttacks[sq.index()] = moves;
+                break;
+            default:
+                break;
+        }
+        score += (moves & valids).count();
+    }
+    return score;
+}
+
+int calculatePieceMobility(const Board& board, double& eg, const PieceType& piece) {
     double score = 0;
 
-    Movelist moves;
-    movegen::legalmoves(moves, board);
-
-    //Assume White first (no racism)
-    for (const Move& move : moves) {
-        PieceType type = board.at<chess::PieceType>(move.from());
-        switch (type.internal()) {
-            case (PieceType::PAWN):
-                score += PAWN_MB[0] * (1 - eg) + PAWN_MB[1] *eg; break;
-            case (PieceType::KNIGHT):
-                score += KNIGHT_MB[0] * (1 - eg) + KNIGHT_MB[1] *eg; break;
-            case (PieceType::BISHOP):
-                score += BISHOP_MB[0] * (1 - eg) + BISHOP_MB[1] *eg; break;
-            case (PieceType::ROOK):
-                score += ROOK_MB[0] * (1 - eg) + ROOK_MB[1] *eg; break;
-            case (PieceType::QUEEN):
-                score += QUEEN_MB[0] * (1 - eg) + QUEEN_MB[1] *eg; break;
-            case (PieceType::KING):
-                score += KING_MB[0] * (1 - eg) + KING_MB[1] *eg; break;
-            default:
-                score += 0;
-        };
-
-        //The good old switcheroo
-        movegen::legalmoves(moves, board);
-        board.makeNullMove();
-        for (const Move& move : moves) {
-            PieceType type = board.at<chess::PieceType>(move.from());
-            switch (type.internal()) {
-                case (PieceType::PAWN):
-                    score -= PAWN_MB[0] * (1 - eg) + PAWN_MB[1] *eg; break;
-                case (PieceType::KNIGHT):
-                    score -= KNIGHT_MB[0] * (1 - eg) + KNIGHT_MB[1] *eg; break;
-                case (PieceType::BISHOP):
-                    score -= BISHOP_MB[0] * (1 - eg) + BISHOP_MB[1] *eg; break;
-                case (PieceType::ROOK):
-                    score -= ROOK_MB[0] * (1 - eg) + ROOK_MB[1] *eg; break;
-                case (PieceType::QUEEN):
-                    score -= QUEEN_MB[0] * (1 - eg) + QUEEN_MB[1] *eg; break;
-                case (PieceType::KING):
-                    score -= KING_MB[0] * (1 - eg) + KING_MB[1] *eg; break;
-                default:
-                    score -= 0;
-            };
-        }
-
-        //The bad old unswitcheroo
-        board.unmakeNullMove();
-
-        //Dependent on which one is first: if black was first then flip and stuff like that
-        return (board.sideToMove()) ? score : -score;
+    double white = calculatePieceColourMobility(board, piece, Color::WHITE);
+    //std::cout << "White: " << white << " ";
+    switch (piece.internal()) {
+        case PieceType::KNIGHT: score += white * (KNIGHT_MB[0] * (1-eg) + KNIGHT_MB[1] * eg); break;
+        case PieceType::BISHOP: score += white * (BISHOP_MB[0] * (1-eg) + BISHOP_MB[1] * eg); break;
+        case PieceType::ROOK: score += white * (ROOK_MB[0] * (1-eg) + ROOK_MB[1] * eg); break;
+        case PieceType::QUEEN: score += white * (QUEEN_MB[0] * (1-eg) + QUEEN_MB[1] * eg); break;
+        case PieceType::KING: score += white * (KING_MB[0] * (1-eg) + KING_MB[1] * eg); break;
+        default: break;
     }
+    
+    double black = calculatePieceColourMobility(board, piece, Color::BLACK);
+    //std::cout << black << std::endl;
+    switch (piece.internal()) {
+        case PieceType::KNIGHT: score -= black * (KNIGHT_MB[0] * (1-eg) + KNIGHT_MB[1] * eg); break;
+        case PieceType::BISHOP: score -= black * (BISHOP_MB[0] * (1-eg) + BISHOP_MB[1] * eg); break;
+        case PieceType::ROOK: score -= black * (ROOK_MB[0] * (1-eg) + ROOK_MB[1] * eg); break;
+        case PieceType::QUEEN: score -= black * (QUEEN_MB[0] * (1-eg) + QUEEN_MB[1] * eg); break;
+        case PieceType::KING: score -= black * (KING_MB[0] * (1-eg) + KING_MB[1] * eg); break;
+        default: break;
+    }
+
+    return score;
+}
+
+int calculateMobility(const Board& board, double& eg) {
+    double score = 0;
+
+    score += calculatePieceMobility(board, eg, PieceType::KNIGHT);
+    score += calculatePieceMobility(board, eg, PieceType::BISHOP);
+    score += calculatePieceMobility(board, eg, PieceType::ROOK);
+    score += calculatePieceMobility(board, eg, PieceType::QUEEN);
+    score += calculatePieceMobility(board, eg, PieceType::KING);
 
     return score;
 }
@@ -353,22 +379,65 @@ int countMaterial(const chess::Board& board) {
 }
 
 int getPieceValue(PieceType piece) {
-    switch (piece) {
-        case PAWN:   return PAWN_VALUE;
-        case KNIGHT: return KNIGHT_VALUE;
-        case BISHOP: return BISHOP_VALUE;
-        case ROOK:   return ROOK_VALUE;
-        case QUEEN:  return QUEEN_VALUE;
+    switch (piece.internal()) {
+        case PieceType::PAWN:   return PAWN_VALUE;
+        case PieceType::KNIGHT: return KNIGHT_VALUE;
+        case PieceType::BISHOP: return BISHOP_VALUE;
+        case PieceType::ROOK:   return ROOK_VALUE;
+        case PieceType::QUEEN:  return QUEEN_VALUE;
+        default: return 0;
+    }
+}
+
+Bitboard getAttacks(const Board& board, const Square& sq, const PieceType& piece, const Color& colour) {
+    switch(piece.internal()) {
+        case PieceType::PAWN:
+            return attacks::pawn(colour, sq);
+        case PieceType::KNIGHT:
+            return sqToAttacks[sq.index()];
+        case PieceType::BISHOP:
+            return sqToAttacks[sq.index()];
+        case PieceType::ROOK:
+            return sqToAttacks[sq.index()];
+        case PieceType::QUEEN:
+            return sqToAttacks[sq.index()];
         default: return 0;
     }
 }
 
 int getCenterEval(const Board& board) {
     int score = 0;
-    score += attacks::attackers(board, Color::WHITE, Square::SQ_E4).count() - attacks::attackers(board, Color::BLACK, Square::SQ_E4).count();
-    score += attacks::attackers(board, Color::WHITE, Square::SQ_E5).count() - attacks::attackers(board, Color::BLACK, Square::SQ_E5).count();
-    score += attacks::attackers(board, Color::WHITE, Square::SQ_D4).count() - attacks::attackers(board, Color::BLACK, Square::SQ_D4).count();
-    score += attacks::attackers(board, Color::WHITE, Square::SQ_D4).count() - attacks::attackers(board, Color::BLACK, Square::SQ_D4).count();
+    U64 centerMask = 0x0000001818000000;
+    // score += attacks::attackers(board, Color::WHITE, Square::SQ_E4).count() - attacks::attackers(board, Color::BLACK, Square::SQ_E4).count();
+    // score += attacks::attackers(board, Color::WHITE, Square::SQ_E5).count() - attacks::attackers(board, Color::BLACK, Square::SQ_E5).count();
+    // score += attacks::attackers(board, Color::WHITE, Square::SQ_D4).count() - attacks::attackers(board, Color::BLACK, Square::SQ_D4).count();
+    // score += attacks::attackers(board, Color::WHITE, Square::SQ_D5).count() - attacks::attackers(board, Color::BLACK, Square::SQ_D5).count();
+
+    Bitboard bb;
+    //PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, NONE
+    Color c = Color::WHITE;
+    for (int i=0;i<6;++i) {
+        auto type = static_cast<PieceType::underlying>(i);
+        bb = board.pieces(PieceType(type), c);
+        Bitboard atk;
+        while (bb) {
+            Square sq = bb.pop();
+            atk = centerMask & getAttacks(board, sq, type, c);
+            score += atk.count();
+        }
+    }
+    c = Color::BLACK;
+    for (int i=0;i<6;++i) {
+        auto type = static_cast<PieceType::underlying>(i);
+        bb = board.pieces(PieceType(type), c);
+        Bitboard atk;
+        while (bb) {
+            Square sq = bb.pop();
+            atk = centerMask & getAttacks(board, sq, type, c);
+            score -= atk.count();
+        }
+    }
+
     return score;
 }
 
@@ -382,6 +451,20 @@ int evalMaterial(Board& board) {
     return pMaterial;
 }
 
+int gameOverScore(const Board& board, const Movelist& moves) {
+    if (moves.empty()) {
+        if (board.inCheck()) {
+            return -MATE_SCORE;
+        } else {
+            return -CONTEMPT;
+        }
+    }
+    if (board.isInsufficientMaterial() || board.isRepetition()) {
+        return -CONTEMPT;
+    }
+    return 0;
+}
+
 double getEgweight(const Board& board) {
     double phase = (7500.0 - countMaterial(board)) / 8500.0;
     phase = std::clamp(phase, 0.0, 1.0);
@@ -391,23 +474,20 @@ double getEgweight(const Board& board) {
 }
 
 int evalBoard(chess::Board& board) {
-    GameResult result = board.isGameOver().second;
 
-    if (result != GameResult::NONE) {
-        if (result == GameResult::DRAW) {return -CONTEMPT;}
-        //Lost
-        else return -MATE_SCORE;
-    }   
+    //GameResult result = board.isGameOver().second;
 
-    int score = 0;
+    Movelist moves;
+    movegen::legalmoves(moves, board);
 
+    int score = gameOverScore(board, moves);
+    if (score != 0) {
+        return score;
+    }
     //Pure material
     int pMaterial = evalMaterial(board);
 
-    double phase = (7500.0 - countMaterial(board)) / 8500.0;
-    phase = std::clamp(phase, 0.0, 1.0);
-
-    double endgameWeight = phase * phase;
+    double endgameWeight = getEgweight(board);
     
     //Material imbalance is worse further into the endgame
     score += pMaterial * (1.0 + endgameWeight * 0.5);
@@ -425,7 +505,7 @@ int evalBoard(chess::Board& board) {
     int mobility = calculateMobility(board, endgameWeight);
 
     score += mobility;
-    score += getCenterEval(board);
+    score += getCenterEval(board) * CENTRE_BONUS;
 
     //Calculate pawn thingies
     U64 pawnHash = board.getPawnHashes();
