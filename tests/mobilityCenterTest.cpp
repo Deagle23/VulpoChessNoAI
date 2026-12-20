@@ -2,7 +2,7 @@
 #include "../Stopwatch.hpp"
 
 
-const std::string FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const std::string FEN = "rnbqkbnr/pppppppp/8/8/4N3/8/PPPPPPPP/RNBQKB1R w KQkq - 0 1";
 
 void printTime(std::string processName, int timeTaken) {
     std::cout << processName << " time taken: " << timeTaken << "ns\n";
@@ -97,7 +97,6 @@ int main() {
     int ogCenter = getCenterEvalLegacy(board);
     printValue("OG center", ogCenter);
     printTime("OG center", s.elapsed<Stopwatch::NANOSECONDS>());
-
 
     //Now (work or ur gay)
     s.start();
