@@ -349,8 +349,6 @@ MoveScorePair findBestMove(Board& board, int timeLimit, int maxDepth=MAX_DEPTH) 
         }
         diagnostics.depthSearched += 1;
 
-        bool PV = (i > 0);
-
         while (true) {
             if (i == 0) {
                 alpha = 0 - aWindow;
@@ -364,12 +362,7 @@ MoveScorePair findBestMove(Board& board, int timeLimit, int maxDepth=MAX_DEPTH) 
             int ogAlpha = alpha;
             for (const Move& move : moves) {
                 board.makeMove(move);
-                int eval;
-                if (PV) {
-                    eval = -negamax(board, i, -bestScore, -(bestScore-1), timeLimit);
-                } else {
-                    eval = -negamax(board, i, -beta, -alpha, timeLimit);
-                }
+                int eval = -negamax(board, i, -beta, -alpha, timeLimit);
                 board.unmakeMove(move);
                 if (eval > currentBestEval) {
                     currentBestEval = eval;
@@ -399,12 +392,8 @@ MoveScorePair findBestMove(Board& board, int timeLimit, int maxDepth=MAX_DEPTH) 
             if (ogAlpha < currentBestEval && currentBestEval < beta) {
                 break;
             } else {
-                PV = false;
-                if (PV) {
-                    aWindow = bWindow = WINDOW_SIZE;
-                }
                 //std::cout << "\nActual score: " << currentBestEval << "\n";
-                else if (currentBestEval <= ogAlpha) {
+                if (currentBestEval <= ogAlpha) {
                     aWindow = std::clamp(aWindow * 2, -INF, INF);
                     //std::cout << "\nWidening alpha! New alpha window: " << aWindow << "\n";
                 } else {
