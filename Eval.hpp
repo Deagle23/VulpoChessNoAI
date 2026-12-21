@@ -8,6 +8,7 @@
 #include "TT.hpp"
 #include "Utils.hpp"
 #include <array>
+#include <bit>
 
 //install ./bin/UCIWrapper ../cutechess/bots/Newbot2
 
@@ -19,6 +20,8 @@ const std::array<int, 2> KNIGHT_VALUE = {565, 385};
 const std::array<int, 2> BISHOP_VALUE = {624, 341};
 const std::array<int, 2> ROOK_VALUE = {880, 635};
 const std::array<int, 2> QUEEN_VALUE = {1686, 1135};
+
+const int STARTING_MATERIAL = (PAWN_VALUE[0] * 8 + KNIGHT_VALUE[0] * 2 + BISHOP_VALUE[0] * 2 + ROOK_VALUE[0] * 2 + QUEEN_VALUE[0] * 1) * 2;
 
 const int PAWN_MB[2] {-1, 3};
 const int KNIGHT_MB[2] {5, 3};
@@ -118,7 +121,7 @@ const int PASSED_PAWN_BONUS = 50;
 const int STACKED_PENALTY = 30;
 
 
-inline int taperEval(std::array<int, 2> arr, const int& weight) {
+inline int taperEval(std::array<int, 2> arr, const double& weight) {
     return arr[0] * (1-weight) + arr[1] * (weight);
 }
 
@@ -128,6 +131,13 @@ uint8_t getFile(uint64_t bb, int f) {
         file += ((bb >> (f + 8 * i)) & 1) * (1 << i);
     }
     return file;
+}
+
+constexpr uint8_t flipFile(File b) noexcept {
+    b = (b & 0xF0) >> 4 | (b & 0x0F) << 4; // Swap nibbles
+    b = (b & 0xCC) >> 2 | (b & 0x33) << 2; // Swap pairs
+    b = (b & 0xAA) >> 1 | (b & 0x55) << 1; // Swap bits
+    return b;
 }
 
 template<typename T>
@@ -171,8 +181,8 @@ int evalStackedPawns(const Board& board, uint64_t& whitePawns, uint64_t& blackPa
             //No pawns here guys...again...
             if (pawns == 0) {continue;}
             //Note: we don't need to flip the board for black, as we're just counting the amount of pawns in a file
-            count = countBits(pawns);
-            if (count <= 1) {continue;}
+            count = countBits(pawns) - 1;
+            if (count <= 0) {continue;}
             score += (c == 0) ? count : -count;
         }
     }
@@ -193,7 +203,7 @@ int evalPassedPawns(const Board& board, uint64_t whitePawns, uint64_t blackPawns
         }
         //Get if the pawns in this file are passed (i got sidetracked and watched an entire movie lol)
         for (int a=0;a<2;a++) {
-            uint8_t pawns = (a == 0) ? getFile(whitePawns, i) : std::rotl(getFile(blackPawns, i), 4);
+            uint8_t pawns = (a == 0) ? getFile(whitePawns, i) : getFile(blackPawns, i);
             //Find highest pawn (bitshift right means to get closer to a8, idk why, it just does)
             int rank = 0;
             //No pawns in this rank to see guys, must've been the wind
@@ -211,7 +221,7 @@ int evalPassedPawns(const Board& board, uint64_t whitePawns, uint64_t blackPawns
                     score += ((frontMask & blackPawns) == 0) * PASSED_PAWN_BONUS;
                     break;
                 case 1:
-                    score -= (((frontMask & whitePawns) ^ 56) == 0) * PASSED_PAWN_BONUS;
+                    score -= (((frontMask & whitePawns)) == 0) * PASSED_PAWN_BONUS;
                     break;
             }
         }
@@ -225,7 +235,7 @@ int evalPawns(Board &board) {
     uint64_t whitePawns = board.pieces(PieceType::PAWN, Color::WHITE).getBits();
     uint64_t blackPawns = board.pieces(PieceType::PAWN, Color::BLACK).getBits();
     //Passed pawn stuff
-    score = evalPassedPawns(board, whitePawns, blackPawns);
+    //score = evalPassedPawns(board, whitePawns, blackPawns);
     //Stacked pawn stuff
     score += evalStackedPawns(board, whitePawns, blackPawns);
 
@@ -237,11 +247,11 @@ int evalSquarePSQT(int sq, PieceType type, const double& egweight) {
 
     switch (type) {
         case PAWN:   return taperEval(PAWN_TABLE[sq], egweight);
-        case KNIGHT: return taperEval(PAWN_TABLE[sq], egweight);
-        case BISHOP: return taperEval(PAWN_TABLE[sq], egweight);
-        case ROOK:   return taperEval(PAWN_TABLE[sq], egweight);
-        case QUEEN:  return taperEval(PAWN_TABLE[sq], egweight);
-        case KING:   return taperEval(PAWN_TABLE[sq], egweight);
+        case KNIGHT: return taperEval(KNIGHT_TABLE[sq], egweight);
+        case BISHOP: return taperEval(BISHOP_TABLE[sq], egweight);
+        case ROOK:   return taperEval(ROOK_TABLE[sq], egweight);
+        case QUEEN:  return taperEval(QUEEN_TABLE[sq], egweight);
+        case KING:   return taperEval(KING_TABLE[sq], egweight);
         default:     return 0;
     }
 }
@@ -364,9 +374,11 @@ int countControlledSquares(const Board& board, Color color) {
 }
 
 
-int countMaterial(const chess::Board& board) {
+int countMaterial(const chess::Board& board, bool excludePawns=false) {
     int pMaterial = 0;
-    pMaterial += (board.pieces(PieceType::PAWN, Color::WHITE).count() + board.pieces(PieceType::PAWN, Color::BLACK).count()) * PAWN_VALUE[0];
+    //Exclude pawns bc they're not relevant to endgame calcs
+    if (!excludePawns)
+        pMaterial += (board.pieces(PieceType::PAWN, Color::WHITE).count() + board.pieces(PieceType::PAWN, Color::BLACK).count()) * PAWN_VALUE[0];
     pMaterial += (board.pieces(PieceType::KNIGHT, Color::WHITE).count() + board.pieces(PieceType::KNIGHT, Color::BLACK).count()) * KNIGHT_VALUE[0];
     pMaterial += (board.pieces(PieceType::BISHOP, Color::WHITE).count() + board.pieces(PieceType::BISHOP, Color::BLACK).count()) * BISHOP_VALUE[0];
     pMaterial += (board.pieces(PieceType::ROOK, Color::WHITE).count() + board.pieces(PieceType::ROOK, Color::BLACK).count()) * ROOK_VALUE[0];
@@ -451,7 +463,7 @@ int gameOverScore(const Board& board, const Movelist& moves) {
 }
 
 double getEgweight(const Board& board) {
-    double phase = (8500.0 - countMaterial(board)) / 8500.0;
+    double phase = (static_cast<int>(STARTING_MATERIAL) - countMaterial(board, true)) / static_cast<int>(STARTING_MATERIAL);
     phase = std::clamp(phase, 0.0, 1.0);
 
     double endgameWeight = phase * phase;
@@ -493,7 +505,7 @@ int evalBoard(chess::Board& board) {
     int pMaterial = evalMaterial(board, endgameWeight);
     
     //Material imbalance is worse further into the endgame
-    score += pMaterial * (1.0 + endgameWeight * 0.5);
+    score += pMaterial; //* (1.0 + endgameWeight * 0.5);
     score += (1 - endgameWeight) * (calculateKingSafety(board, Color::WHITE) - calculateKingSafety(board, Color::BLACK));
 
     //PSQT stuff
