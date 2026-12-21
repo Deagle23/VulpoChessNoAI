@@ -36,7 +36,7 @@ constexpr int CENTRE_BONUS = 5;
 
 constexpr int MATE_SCORE = 100000;
 
-const int PAWN_TABLE[64] = {
+const std::array<std::array<int, 2>, 64> PAWN_TABLE = {
   0,   0,   0,   0,   0,   0,   0,   0,
   5,  10,  10, -20, -20,  10,  10,   5,
   5,  -5, -10,   0,   0, -10,  -5,   5,
@@ -47,7 +47,7 @@ const int PAWN_TABLE[64] = {
   0,   0,   0,   0,   0,   0,   0,   0
 };
 
-const int PAWN_ENDGAME_TABLE[64] = {
+const std::array<std::array<int, 2>, 64> PAWN_ENDGAME_TABLE = {
   0,   0,   0,   0,   0,   0,   0,   0,
 -10, -10, -10, -10, -10, -10, -10, -10,
   0,   0,   0,   0,   0,   0,   0,   0,
@@ -58,7 +58,7 @@ const int PAWN_ENDGAME_TABLE[64] = {
   0,   0,   0,   0,   0,   0,   0,   0
 };
 
-const int KNIGHT_TABLE[64] = {
+const std::array<std::array<int, 2>, 64> KNIGHT_TABLE = {
  -50,-40,-30,-30,-30,-30,-40,-50,
  -40,-20,  0,  0,  0,  0,-20,-40,
  -30,  0, 10, 15, 15, 10,  0,-30,
@@ -69,7 +69,7 @@ const int KNIGHT_TABLE[64] = {
  -50,-40,-30,-30,-30,-30,-40,-50
 };
 
-const int BISHOP_TABLE[64] = {
+const std::array<std::array<int, 2>, 64> BISHOP_TABLE = {
  -20,-10,-10,-10,-10,-10,-10,-20,
  -10,  5,  0,  0,  0,  0,  5,-10,
  -10, 10, 10, 10, 10, 10, 10,-10,
@@ -80,7 +80,7 @@ const int BISHOP_TABLE[64] = {
  -20,-10,-10,-10,-10,-10,-10,-20
 };
 
-const int ROOK_TABLE[64] = {
+const std::array<std::array<int, 2>, 64> ROOK_TABLE = {
    0,  0,  0,  5,  5,  0,  0,  0,
  -5,  0,  0,  0,  0,  0,  0, -5,
  -5,  0,  0,  0,  0,  0,  0, -5,
@@ -91,7 +91,7 @@ const int ROOK_TABLE[64] = {
   0,  0,  0,  0,  0,  0,  0,  0
 };
 
-const int QUEEN_TABLE[64] = {
+const std::array<std::array<int, 2>, 64> QUEEN_TABLE = {
  -20,-10,-10, -5, -5,-10,-10,-20,
  -10,  0,  0,  0,  0,  0,  0,-10,
  -10,  0,  5,  5,  5,  5,  0,-10,
@@ -102,7 +102,7 @@ const int QUEEN_TABLE[64] = {
  -20,-10,-10, -5, -5,-10,-10,-20
 };
 
-const int KING_TABLE[64] = {
+const std::array<std::array<int, 2>, 64> KING_TABLE = {
  -30,-40,-40,-50,-50,-40,-40,-30,
  -30,-40,-40,-50,-50,-40,-40,-30,
  -30,-40,-40,-50,-50,-40,-40,-30,
@@ -113,7 +113,7 @@ const int KING_TABLE[64] = {
   20, 30, 10,  0,  0, 10, 30, 20
 };
 
-const int KING_ENDGAME_TABLE[64] = {
+const std::array<std::array<int, 2>, 64> KING_ENDGAME_TABLE = {
  -50,-40,-30,-20,-20,-30,-40,-50,
  -30,-20,-10,  0,  0,-10,-20,-30,
  -30,-10, 20, 30, 30, 20,-10,-30,
@@ -141,7 +141,7 @@ const int STACKED_PENALTY = 30;
 
 
 inline int taperEval(std::array<int, 2> arr, const int& weight) {
-    return arr[0] * weight + arr[1] * (1 - weight);
+    return arr[0] * (1-weight) + arr[1] * (weight);
 }
 
 uint8_t getFile(uint64_t bb, int f) {
@@ -255,15 +255,15 @@ int evalPawns(Board &board) {
 
 }
 
-int evalSquarePSQT(int sq, PieceType type, double egweight) {
+int evalSquarePSQT(int sq, PieceType type, const double& egweight) {
 
     switch (type) {
-        case PAWN:   return (int)((1.0 - egweight) * PAWN_TABLE[sq] + egweight * PAWN_ENDGAME_TABLE[sq]);
-        case KNIGHT: return KNIGHT_TABLE[sq];
-        case BISHOP: return BISHOP_TABLE[sq];
-        case ROOK:   return ROOK_TABLE[sq];
-        case QUEEN:  return QUEEN_TABLE[sq];
-        case KING:   return (int)((1.0 - egweight) * KING_TABLE[sq] + egweight * KING_ENDGAME_TABLE[sq]);
+        case PAWN:   return taperEval(PAWN_TABLE[sq], egweight);
+        case KNIGHT: return taperEval(PAWN_TABLE[sq], egweight);
+        case BISHOP: return taperEval(PAWN_TABLE[sq], egweight);
+        case ROOK:   return taperEval(PAWN_TABLE[sq], egweight);
+        case QUEEN:  return taperEval(PAWN_TABLE[sq], egweight);
+        case KING:   return taperEval(PAWN_TABLE[sq], egweight);
         default:     return 0;
     }
 }
