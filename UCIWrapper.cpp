@@ -138,6 +138,7 @@ int main() {
         } else if (command == "ucinewgame") {
             inBook = true;
             board = Board();
+            table.clear();
         } else if (command == "position") {
             handlePos(iss);
         } else if (command == "go") {

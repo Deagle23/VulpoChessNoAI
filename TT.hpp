@@ -83,4 +83,9 @@ class TT {
 
         }
 
+        void clear() {
+            filled = 0;
+            table.clear();
+        }
+
 };
