@@ -224,7 +224,9 @@ int evalPassedPawns(const Board& board, uint64_t whitePawns, uint64_t blackPawns
                 pawns = pawns >> 1;
                 rank += 1;
             }
-            uint64_t frontMask = (0xFFFFFFFFFFFFFFFF << (rank * 8)) & (neighbouringBitmask | currentBitmask);
+            uint64_t frontMask = (a == 0) 
+            ? (0xFFFFFFFFFFFFFFFF << (rank * 8)) & (neighbouringBitmask | currentBitmask)
+            : (0xFFFFFFFFFFFFFFFF >> ((7 - rank) * 8)) & (neighbouringBitmask | currentBitmask);
             //If black then flip
             switch (a) {
                 case 0:
