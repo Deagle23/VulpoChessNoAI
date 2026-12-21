@@ -3,11 +3,11 @@
 #include "Utils.hpp"
 #include "chess.hpp"
 #include "./PRNG.hpp"
+#include <cstring>
 #include <cstdint>
 #include <fstream>
 #include <unordered_map>
 #include <sstream>
-#include <_abort.h>
 #include <filesystem>
 
 
@@ -21,13 +21,22 @@ namespace fs=std::filesystem;
 
 static PRNG rng;
 
+struct BookMove {
+    public:
+        Move move;
+        int count;
+        BookMove(Move m, int c) : move(m), count(c) {}
+        BookMove() : move(Move::NULL_MOVE), count(-1) {}
+};
+
 class OpeningEntry {
     
     public:
         U64 hash;
         //Shouldn't be more than 35
-        Move moves[MAX_OPENING_MOVES_POSITION];
+        BookMove moves[MAX_OPENING_MOVES_POSITION];
         uint8_t size = 0;
+        int totalTimes = 0;
 
         OpeningEntry(U64 h) : hash(h) {}
 
@@ -36,23 +45,42 @@ class OpeningEntry {
                 return;
             }
             //Get if it's in the moves
+            ++totalTimes;
             for (int i=0;i<size;i++) {
-                if (moves[i] == move) {
+                if (moves[i].move == move) {
+                    ++moves[i].count;
                     return;
                 }
             }
-            moves[size] = move;
+            moves[size].move = move;
             ++size;
         }
 
-        Move getMove() {
+        Move getMove(bool trueRandom=false) {
             if (size == 0) {
                 return Move::NULL_MOVE;
             }
             if (size == 1) {
-                return moves[0];
+                return moves[0].move;
             }
-            return *(moves + rng.getRandomUnsignedChar(0, size-1));
+            if (trueRandom) {
+                return (moves + rng.getRandomUnsignedChar(0, size-1))->move;
+            }
+
+            int rand = rng.getRandomUnsignedInt(0, totalTimes);
+            int currentTotal = 0;
+            for (int i=0;i<size;i++) {
+                if (rand <= moves[i].count && rand >= currentTotal) {
+                    return moves[i].move;
+                }
+                currentTotal += moves[i].count;
+            }
+
+
+            //Fallback + debug
+            std::cout << "GAY!";
+            return (moves + rng.getRandomUnsignedChar(0, size-1))->move; 
+
         }
         
 };
