@@ -36,6 +36,7 @@ void handlePos(std::istringstream& iss) {
 
 void handleGo(std::istringstream& iss) {
     //First, bookmove search
+    std::cout << "info string inbook "; printBool(inBook); std::cout << "\n";
     if (inBook) {
         Move bookMove = book.getEntry(board);
         if (bookMove != Move::NULL_MOVE) {

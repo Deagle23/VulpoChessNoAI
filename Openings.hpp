@@ -1,19 +1,23 @@
 #pragma once
 
+#include "Utils.hpp"
 #include "chess.hpp"
 #include "./PRNG.hpp"
 #include <cstdint>
 #include <fstream>
 #include <unordered_map>
 #include <sstream>
+#include <_abort.h>
+#include <filesystem>
 
 
 const int MAX_OPENING_MOVES_POSITION = 16;
 const int PLY = 8;
-const std::string TXT_PATH = "/Users/zhengxinliu/Documents/VulpoChessNoAI/openings.txt";
+constexpr const char* TXT_PATH = "/Users/zhengxinliu/Documents/VulpoChessNoAI/openings.txt";
 
 using namespace chess;
 using U64 = uint64_t;
+namespace fs=std::filesystem;
 
 static PRNG rng;
 
@@ -42,11 +46,13 @@ class OpeningEntry {
         }
 
         Move getMove() {
+            if (size == 0) {
+                return Move::NULL_MOVE;
+            }
             return *(moves + rng.getRandomUnsignedChar(0, size-1));
         }
         
 };
-
 
 
 class OpeningBook {
@@ -74,8 +80,9 @@ OpeningBook generateBook() {
     OpeningBook book;
     std::ifstream file(TXT_PATH);
     if (!file.is_open()) {
-        std::cout << "Couldn't open file";
-        std::abort();
+        std::cout << TXT_PATH << "\n";
+        std::cerr << "Failed to open: " << std::strerror(errno) << '\n';
+        return OpeningBook();
     }
     std::string line;
     int i = 1;
