@@ -7,17 +7,18 @@
 #include <iostream>
 #include "TT.hpp"
 #include "Utils.hpp"
+#include <array>
 
 //install ./bin/UCIWrapper ../cutechess/bots/Newbot2
 
 
 using namespace chess;
 
-const int PAWN_VALUE = 100;
-const int KNIGHT_VALUE = 300;
-const int BISHOP_VALUE = 350;
-const int ROOK_VALUE = 500;
-const int QUEEN_VALUE = 900;
+const std::array<int, 2> PAWN_VALUE = {174, 221};
+const std::array<int, 2> KNIGHT_VALUE = {565, 385};
+const std::array<int, 2> BISHOP_VALUE = {624, 341};
+const std::array<int, 2> ROOK_VALUE = {880, 635};
+const std::array<int, 2> QUEEN_VALUE = {1686, 1135};
 
 const int PAWN_MB[2] {-1, 3};
 const int KNIGHT_MB[2] {5, 3};
@@ -139,8 +140,8 @@ const int PASSED_PAWN_BONUS = 50;
 const int STACKED_PENALTY = 30;
 
 
-inline int taperEval(const int& mg, const int& eg, const int& weight) {
-    return mg * weight + eg * (1 - weight);
+inline int taperEval(std::array<int, 2> arr, const int& weight) {
+    return arr[0] * weight + arr[1] * (1 - weight);
 }
 
 uint8_t getFile(uint64_t bb, int f) {
@@ -193,6 +194,7 @@ int evalStackedPawns(const Board& board, uint64_t& whitePawns, uint64_t& blackPa
             if (pawns == 0) {continue;}
             //Note: we don't need to flip the board for black, as we're just counting the amount of pawns in a file
             count = countBits(pawns);
+            if (count <= 1) {continue;}
             score += (c == 0) ? count : -count;
         }
     }
@@ -384,23 +386,12 @@ int countControlledSquares(const Board& board, Color color) {
 
 int countMaterial(const chess::Board& board) {
     int pMaterial = 0;
-    pMaterial += (board.pieces(PieceType::PAWN, Color::WHITE).count() + board.pieces(PieceType::PAWN, Color::BLACK).count()) * PAWN_VALUE;
-    pMaterial += (board.pieces(PieceType::KNIGHT, Color::WHITE).count() + board.pieces(PieceType::KNIGHT, Color::BLACK).count()) * KNIGHT_VALUE;
-    pMaterial += (board.pieces(PieceType::BISHOP, Color::WHITE).count() + board.pieces(PieceType::BISHOP, Color::BLACK).count()) * BISHOP_VALUE;
-    pMaterial += (board.pieces(PieceType::ROOK, Color::WHITE).count() + board.pieces(PieceType::ROOK, Color::BLACK).count()) * ROOK_VALUE;
-    pMaterial += (board.pieces(PieceType::QUEEN, Color::WHITE).count() + board.pieces(PieceType::QUEEN, Color::BLACK).count()) * QUEEN_VALUE;
+    pMaterial += (board.pieces(PieceType::PAWN, Color::WHITE).count() + board.pieces(PieceType::PAWN, Color::BLACK).count()) * PAWN_VALUE[0];
+    pMaterial += (board.pieces(PieceType::KNIGHT, Color::WHITE).count() + board.pieces(PieceType::KNIGHT, Color::BLACK).count()) * KNIGHT_VALUE[0];
+    pMaterial += (board.pieces(PieceType::BISHOP, Color::WHITE).count() + board.pieces(PieceType::BISHOP, Color::BLACK).count()) * BISHOP_VALUE[0];
+    pMaterial += (board.pieces(PieceType::ROOK, Color::WHITE).count() + board.pieces(PieceType::ROOK, Color::BLACK).count()) * ROOK_VALUE[0];
+    pMaterial += (board.pieces(PieceType::QUEEN, Color::WHITE).count() + board.pieces(PieceType::QUEEN, Color::BLACK).count()) * QUEEN_VALUE[0];
     return pMaterial;
-}
-
-int getPieceValue(PieceType piece) {
-    switch (piece.internal()) {
-        case PieceType::PAWN:   return PAWN_VALUE;
-        case PieceType::KNIGHT: return KNIGHT_VALUE;
-        case PieceType::BISHOP: return BISHOP_VALUE;
-        case PieceType::ROOK:   return ROOK_VALUE;
-        case PieceType::QUEEN:  return QUEEN_VALUE;
-        default: return 0;
-    }
 }
 
 Bitboard getAttacks(const Board& board, const Square& sq, const PieceType& piece, const Color& colour) {
@@ -455,13 +446,13 @@ int getCenterEval(const Board& board) {
     return score;
 }
 
-int evalMaterial(Board& board) {
+int evalMaterial(Board& board, const double& weight) {
     int pMaterial = 0;
-    pMaterial += (board.pieces(PieceType::PAWN, Color::WHITE).count() - board.pieces(PieceType::PAWN, Color::BLACK).count()) * PAWN_VALUE;
-    pMaterial += (board.pieces(PieceType::KNIGHT, Color::WHITE).count() - board.pieces(PieceType::KNIGHT, Color::BLACK).count()) * KNIGHT_VALUE;
-    pMaterial += (board.pieces(PieceType::BISHOP, Color::WHITE).count() - board.pieces(PieceType::BISHOP, Color::BLACK).count()) * BISHOP_VALUE;
-    pMaterial += (board.pieces(PieceType::ROOK, Color::WHITE).count() - board.pieces(PieceType::ROOK, Color::BLACK).count()) * ROOK_VALUE;
-    pMaterial += (board.pieces(PieceType::QUEEN, Color::WHITE).count() - board.pieces(PieceType::QUEEN, Color::BLACK).count()) * QUEEN_VALUE;
+    pMaterial += (board.pieces(PieceType::PAWN, Color::WHITE).count() - board.pieces(PieceType::PAWN, Color::BLACK).count()) * taperEval(PAWN_VALUE, weight);
+    pMaterial += (board.pieces(PieceType::KNIGHT, Color::WHITE).count() - board.pieces(PieceType::KNIGHT, Color::BLACK).count()) * taperEval(KNIGHT_VALUE, weight);
+    pMaterial += (board.pieces(PieceType::BISHOP, Color::WHITE).count() - board.pieces(PieceType::BISHOP, Color::BLACK).count()) * taperEval(BISHOP_VALUE, weight);
+    pMaterial += (board.pieces(PieceType::ROOK, Color::WHITE).count() - board.pieces(PieceType::ROOK, Color::BLACK).count()) * taperEval(ROOK_VALUE, weight);
+    pMaterial += (board.pieces(PieceType::QUEEN, Color::WHITE).count() - board.pieces(PieceType::QUEEN, Color::BLACK).count()) * taperEval(QUEEN_VALUE, weight);
     return pMaterial;
 }
 
@@ -498,10 +489,11 @@ int evalBoard(chess::Board& board) {
     if (score != 0) {
         return score;
     }
-    //Pure material
-    int pMaterial = evalMaterial(board);
+
 
     double endgameWeight = getEgweight(board);
+    //Pure material
+    int pMaterial = evalMaterial(board, endgameWeight);
     
     //Material imbalance is worse further into the endgame
     score += pMaterial * (1.0 + endgameWeight * 0.5);
