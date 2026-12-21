@@ -13,7 +13,7 @@
 
 const int MAX_OPENING_MOVES_POSITION = 16;
 const int PLY = 8;
-constexpr const char* TXT_PATH = "/Users/zhengxinliu/Documents/VulpoChessNoAI/openings.txt";
+constexpr const char* TXT_PATH = "/home/xinanyi/VulpoChessNoAI/openings.txt";
 
 using namespace chess;
 using U64 = uint64_t;
@@ -70,7 +70,7 @@ class OpeningEntry {
             int rand = rng.getRandomUnsignedInt(0, totalTimes);
             int currentTotal = 0;
             for (int i=0;i<size;i++) {
-                if (rand <= moves[i].count && rand >= currentTotal) {
+                if (rand <= moves[i].count + currentTotal && rand >= currentTotal) {
                     return moves[i].move;
                 }
                 currentTotal += moves[i].count;
@@ -78,7 +78,7 @@ class OpeningEntry {
 
 
             //Fallback + debug
-            std::cout << "GAY!";
+            std::cout << rand << "\n" << totalTimes << "\n";
             return (moves + rng.getRandomUnsignedChar(0, size-1))->move; 
 
         }
