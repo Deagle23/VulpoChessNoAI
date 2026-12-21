@@ -138,6 +138,11 @@ const uint64_t fileBitmask = 0x0101010101010101;
 const int PASSED_PAWN_BONUS = 50;
 const int STACKED_PENALTY = 30;
 
+
+inline int taperEval(const int& mg, const int& eg, const int& weight) {
+    return mg * weight + eg * (1 - weight);
+}
+
 uint8_t getFile(uint64_t bb, int f) {
     uint8_t file = 0;
     for (int i=0;i<8;i++) {
