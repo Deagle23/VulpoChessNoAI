@@ -2,10 +2,13 @@
 #include "Search.hpp"
 #include "chess.hpp"
 #include <string>
+#include "./Openings.hpp"
 
 Board board;
 
 //install ./bin/UCIWrapper ../cutechess/bots/Newbot2
+
+bool inBook = true;
 
 void handlePos(std::istringstream& iss) {
     std::string token;
@@ -32,6 +35,18 @@ void handlePos(std::istringstream& iss) {
 }
 
 void handleGo(std::istringstream& iss) {
+    //First, bookmove search
+    if (inBook) {
+        Move bookMove = book.getEntry(board);
+        if (bookMove != Move::NULL_MOVE) {
+            std::cout << "info string book move " << uci::moveToUci(bookMove) << "\n";
+            std::cout << "bestmove " << uci::moveToUci(bookMove) << "\n";
+            return;
+        } else {
+            inBook = false;
+        }
+    }
+
     std::string token;
     int wTime, wInc;
     int bTime, bInc;
@@ -40,6 +55,7 @@ void handleGo(std::istringstream& iss) {
     wInc = 0;
     bInc = 0;
     int moveTime = -1;
+
     
     while (iss >> token) {
         if (token == "wtime") {
@@ -119,6 +135,7 @@ int main() {
         } else if (command == "isready") {
             std::cout << "readyok\n";
         } else if (command == "ucinewgame") {
+            inBook = true;
             board = Board();
         } else if (command == "position") {
             handlePos(iss);

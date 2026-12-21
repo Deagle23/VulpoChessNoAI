@@ -10,7 +10,7 @@
 
 const int MAX_OPENING_MOVES_POSITION = 16;
 const int PLY = 8;
-const std::string TXT_PATH = "./openings.txt";
+const std::string TXT_PATH = "/Users/zhengxinliu/Documents/VulpoChessNoAI/openings.txt";
 
 using namespace chess;
 using U64 = uint64_t;
