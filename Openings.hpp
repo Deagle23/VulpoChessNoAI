@@ -49,6 +49,9 @@ class OpeningEntry {
             if (size == 0) {
                 return Move::NULL_MOVE;
             }
+            if (size == 1) {
+                return moves[0];
+            }
             return *(moves + rng.getRandomUnsignedChar(0, size-1));
         }
         
