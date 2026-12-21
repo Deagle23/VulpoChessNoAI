@@ -7,21 +7,17 @@
 #include <iostream>
 #include "TT.hpp"
 #include "Utils.hpp"
-#include <array>
-#include <bit>
 
 //install ./bin/UCIWrapper ../cutechess/bots/Newbot2
 
 
 using namespace chess;
 
-const std::array<int, 2> PAWN_VALUE = {174, 221};
-const std::array<int, 2> KNIGHT_VALUE = {565, 385};
-const std::array<int, 2> BISHOP_VALUE = {624, 341};
-const std::array<int, 2> ROOK_VALUE = {880, 635};
-const std::array<int, 2> QUEEN_VALUE = {1686, 1135};
-
-const int STARTING_MATERIAL = (PAWN_VALUE[0] * 8 + KNIGHT_VALUE[0] * 2 + BISHOP_VALUE[0] * 2 + ROOK_VALUE[0] * 2 + QUEEN_VALUE[0] * 1) * 2;
+const int PAWN_VALUE = 100;
+const int KNIGHT_VALUE = 300;
+const int BISHOP_VALUE = 350;
+const int ROOK_VALUE = 500;
+const int QUEEN_VALUE = 900;
 
 const int PAWN_MB[2] {-1, 3};
 const int KNIGHT_MB[2] {5, 3};
@@ -39,71 +35,93 @@ constexpr int CENTRE_BONUS = 5;
 
 constexpr int MATE_SCORE = 100000;
 
-const std::array<std::array<int, 2>, 64> PAWN_TABLE = {{
-{0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0},
-{-39,-12}, {6,-13}, {-11,-24}, {-17,-24}, {-7,-27}, {31,-46}, {56,-53}, {-30,-58},
-{-40,-35}, {-11,-31}, {-4,-54}, {-4,-45}, {7,-59}, {12,-63}, {34,-58}, {-19,-68},
-{-42,-18}, {-2,-15}, {0,-49}, {20,-62}, {18,-62}, {14,-60}, {17,-38}, {-40,-55},
-{-12,22}, {26,12}, {5,-2}, {28,-24}, {40,-43}, {30,-30}, {25,-11}, {-27,-23},
-{3,137}, {46,143}, {65,121}, {44,94}, {78,67}, {119,48}, {65,99}, {-8,105},
-{145,230}, {130,256}, {124,219}, {138,163}, {178,149}, {101,195}, {87,258}, {-46,241},
-{0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0}
-}};
+const int PAWN_TABLE[64] = {
+  0,   0,   0,   0,   0,   0,   0,   0,
+  5,  10,  10, -20, -20,  10,  10,   5,
+  5,  -5, -10,   0,   0, -10,  -5,   5,
+  0,   0,   0,  20,  20,   0,   0,   0,
+  5,   5,  10,  25,  25,  10,   5,   5,
+ 10,  10,  20,  30,  30,  20,  10,  10,
+ 50,  50,  50,  50,  50,  50,  50,  50,
+  0,   0,   0,   0,   0,   0,   0,   0
+};
 
-const std::array<std::array<int, 2>, 64> KNIGHT_TABLE = {{
-{12,-83}, {64,-71}, {53,-17}, {74,-1}, {73,-32}, {78,-19}, {57,-59}, {0,-47},
-{70,-35}, {59,-6}, {89,1}, {102,3}, {100,-1}, {97,2}, {91,-24}, {75,-39},
-{55,-30}, {78,30}, {91,29}, {118,53}, {118,44}, {100,5}, {100,0}, {58,-44},
-{76,-11}, {90,38}, {118,70}, {109,83}, {128,78}, {117,40}, {101,7}, {56,3},
-{110,-5}, {111,29}, {108,63}, {154,74}, {110,87}, {148,50}, {95,24}, {124,-19},
-{80,-12}, {113,3}, {135,56}, {164,54}, {219,10}, {188,27}, {160,-14}, {73,-7},
-{3,-19}, {59,8}, {111,13}, {126,15}, {98,3}, {172,-19}, {107,-27}, {75,-49},
-{-217,6}, {-21,-46}, {10,7}, {-9,8}, {79,-8}, {-107,5}, {-70,-4}, {-138,-107}
-}};
+const int PAWN_ENDGAME_TABLE[64] = {
+  0,   0,   0,   0,   0,   0,   0,   0,
+-10, -10, -10, -10, -10, -10, -10, -10,
+  0,   0,   0,   0,   0,   0,   0,   0,
+ 10,  10,  10,  10,  10,  10,  10,  10, 
+ 20,  20,  20,  20,  20,  20,  20,  20, 
+ 30,  30,  30,  30,  30,  30,  30,  30, 
+ 50,  50,  50,  50,  50,  50,  50,  50, 
+  0,   0,   0,   0,   0,   0,   0,   0
+};
 
-const std::array<std::array<int, 2>, 64> BISHOP_TABLE = {{
-{78,-28}, {54,4}, {67,-16}, {66,1}, {58,5}, {38,17}, {71,-28}, {65,-22},
-{55,3}, {96,-31}, {73,-25}, {66,7}, {74,0}, {83,-16}, {111,-44}, {65,-13},
-{85,-16}, {81,-7}, {82,-13}, {59,7}, {61,11}, {81,-23}, {58,-20}, {71,-11},
-{63,6}, {64,1}, {62,9}, {91,-9}, {91,-15}, {51,13}, {58,-7}, {44,3},
-{35,30}, {57,12}, {69,0}, {78,-9}, {84,-6}, {46,-8}, {66,-4}, {57,0},
-{42,27}, {59,10}, {66,3}, {76,12}, {97,-18}, {118,-12}, {97,4}, {100,-7},
-{20,0}, {66,4}, {38,22}, {43,3}, {72,8}, {63,-4}, {61,0}, {-5,-11},
-{-5,8}, {2,-8}, {19,13}, {-22,40}, {-45,36}, {8,25}, {16,1}, {3,7},
-}};
+const int KNIGHT_TABLE[64] = {
+ -50,-40,-30,-30,-30,-30,-40,-50,
+ -40,-20,  0,  0,  0,  0,-20,-40,
+ -30,  0, 10, 15, 15, 10,  0,-30,
+ -30,  5, 15, 20, 20, 15,  5,-30,
+ -30,  0, 15, 20, 20, 15,  0,-30,
+ -30,  5, 10, 15, 15, 10,  5,-30,
+ -40,-20,  0,  5,  5,  0,-20,-40,
+ -50,-40,-30,-30,-30,-30,-40,-50
+};
 
-const std::array<std::array<int, 2>, 64> ROOK_TABLE = {
-{{55,85}, {63,69}, {85,54}, {85,47}, {84,25}, {69,31}, {36,71}, {52,52},
-{37,70}, {47,68}, {62,76}, {69,52}, {68,46}, {58,59}, {74,53}, {-2,73},
-{24,71}, {39,71}, {50,62}, {74,38}, {55,49}, {50,47}, {59,36}, {46,51},
-{33,71}, {26,70}, {29,77}, {51,67}, {47,66}, {50,47}, {52,41}, {42,45},
-{37,90}, {48,83}, {70,80}, {94,68}, {54,77}, {81,69}, {74,59}, {84,60},
-{75,98}, {80,90}, {75,88}, {101,66}, {120,52}, {127,67}, {139,68}, {105,72},
-{78,93}, {62,116}, {108,90}, {144,64}, {97,68}, {152,77}, {115,80}, {109,75},
-{99,97}, {133,75}, {128,76}, {102,66}, {134,57}, {117,74}, {128,82}, {61,100}
-}};
+const int BISHOP_TABLE[64] = {
+ -20,-10,-10,-10,-10,-10,-10,-20,
+ -10,  5,  0,  0,  0,  0,  5,-10,
+ -10, 10, 10, 10, 10, 10, 10,-10,
+ -10,  0, 10, 10, 10, 10,  0,-10,
+ -10,  5,  5, 10, 10,  5,  5,-10,
+ -10,  0,  5, 10, 10,  5,  0,-10,
+ -10,  0,  0,  0,  0,  0,  0,-10,
+ -20,-10,-10,-10,-10,-10,-10,-20
+};
 
-const std::array<std::array<int, 2>, 64> QUEEN_TABLE = {
-{{318,-3}, {309,-17}, {317,0}, {321,-100}, {311,-22}, {281,10}, {259,50}, {288,10},
-{291,89}, {308,35}, {311,0}, {313,53}, {316,19}, {315,-50}, {312,-21}, {295,53},
-{275,55}, {288,45}, {290,99}, {292,57}, {286,71}, {300,60}, {304,87}, {294,77},
-{279,86}, {282,99}, {283,86}, {278,113}, {295,113}, {292,75}, {303,76}, {290,87},
-{262,111}, {273,123}, {274,95}, {270,136}, {276,186}, {296,178}, {279,120}, {323,87},
-{266,87}, {270,134}, {258,213}, {311,114}, {334,151}, {383,57}, {394,8}, {363,38},
-{264,144}, {237,169}, {256,180}, {230,279}, {249,241}, {306,222}, {284,124}, {329,34},
-{213,161}, {230,195}, {229,219}, {310,152}, {293,165}, {308,157}, {272,114}, {299,129}
-}};
+const int ROOK_TABLE[64] = {
+   0,  0,  0,  5,  5,  0,  0,  0,
+ -5,  0,  0,  0,  0,  0,  0, -5,
+ -5,  0,  0,  0,  0,  0,  0, -5,
+ -5,  0,  0,  0,  0,  0,  0, -5,
+ -5,  0,  0,  0,  0,  0,  0, -5,
+ -5,  0,  0,  0,  0,  0,  0, -5,
+  5, 10, 10, 10, 10, 10, 10,  5,
+  0,  0,  0,  0,  0,  0,  0,  0
+};
 
-const std::array<std::array<int, 2>, 64> KING_TABLE = {
-{{-117,-38}, {-25,-53}, {-38,-26}, {-108,-7}, {-59,-18}, {-93,-5}, {-19,-75}, {-47,-96},
-{-29,-55}, {-53,-27}, {-61,-4}, {-118,22}, {-102,23}, {-73,11}, {-21,-25}, {-47,-46},
-{-68,-52}, {-19,-33}, {-83,14}, {-89,30}, {-85,33}, {-66,27}, {-46,-8}, {-86,-18},
-{-37,-61}, {3,-29}, {17,5}, {-48,39}, {-40,46}, {-69,40}, {-53,9}, {-116,0},
-{-39,-48}, {11,-18}, {58,3}, {11,28}, {9,28}, {15,34}, {27,11}, {-81,10},
-{30,-39}, {152,-17}, {51,13}, {87,2}, {15,28}, {112,33}, {125,25}, {-26,14},
-{-29,-37}, {114,-23}, {71,-19}, {7,0}, {52,-7}, {122,10}, {32,20}, {-41,14},
-{37,-99}, {25,-44}, {77,-47}, {77,-31}, {85,-36}, {109,-20}, {26,-23}, {-3,-54}
-}};
+const int QUEEN_TABLE[64] = {
+ -20,-10,-10, -5, -5,-10,-10,-20,
+ -10,  0,  0,  0,  0,  0,  0,-10,
+ -10,  0,  5,  5,  5,  5,  0,-10,
+  -5,  0,  5,  5,  5,  5,  0, -5,
+   0,  0,  5,  5,  5,  5,  0, -5,
+ -10,  5,  5,  5,  5,  5,  0,-10,
+ -10,  0,  5,  0,  0,  0,  0,-10,
+ -20,-10,-10, -5, -5,-10,-10,-20
+};
+
+const int KING_TABLE[64] = {
+ -30,-40,-40,-50,-50,-40,-40,-30,
+ -30,-40,-40,-50,-50,-40,-40,-30,
+ -30,-40,-40,-50,-50,-40,-40,-30,
+ -30,-40,-40,-50,-50,-40,-40,-30,
+ -20,-30,-30,-40,-40,-30,-30,-20,
+ -10,-20,-20,-20,-20,-20,-20,-10,
+  20, 20,  0,  0,  0,  0, 20, 20,
+  20, 30, 10,  0,  0, 10, 30, 20
+};
+
+const int KING_ENDGAME_TABLE[64] = {
+ -50,-40,-30,-20,-20,-30,-40,-50,
+ -30,-20,-10,  0,  0,-10,-20,-30,
+ -30,-10, 20, 30, 30, 20,-10,-30,
+ -30,-10, 30, 40, 40, 30,-10,-30,
+ -30,-10, 30, 40, 40, 30,-10,-30,
+ -30,-10, 20, 30, 30, 20,-10,-30,
+ -30,-30,  0,  0,  0,  0,-30,-30,
+ -50,-30,-30,-30,-30,-30,-30,-50
+};
 
 
 
@@ -120,24 +138,12 @@ const uint64_t fileBitmask = 0x0101010101010101;
 const int PASSED_PAWN_BONUS = 50;
 const int STACKED_PENALTY = 30;
 
-
-inline int taperEval(std::array<int, 2> arr, const double& weight) {
-    return arr[0] * (1-weight) + arr[1] * (weight);
-}
-
 uint8_t getFile(uint64_t bb, int f) {
     uint8_t file = 0;
     for (int i=0;i<8;i++) {
         file += ((bb >> (f + 8 * i)) & 1) * (1 << i);
     }
     return file;
-}
-
-constexpr uint8_t flipFile(File b) noexcept {
-    b = (b & 0xF0) >> 4 | (b & 0x0F) << 4; // Swap nibbles
-    b = (b & 0xCC) >> 2 | (b & 0x33) << 2; // Swap pairs
-    b = (b & 0xAA) >> 1 | (b & 0x55) << 1; // Swap bits
-    return b;
 }
 
 template<typename T>
@@ -181,8 +187,7 @@ int evalStackedPawns(const Board& board, uint64_t& whitePawns, uint64_t& blackPa
             //No pawns here guys...again...
             if (pawns == 0) {continue;}
             //Note: we don't need to flip the board for black, as we're just counting the amount of pawns in a file
-            count = countBits(pawns) - 1;
-            if (count <= 0) {continue;}
+            count = countBits(pawns);
             score += (c == 0) ? count : -count;
         }
     }
@@ -203,7 +208,7 @@ int evalPassedPawns(const Board& board, uint64_t whitePawns, uint64_t blackPawns
         }
         //Get if the pawns in this file are passed (i got sidetracked and watched an entire movie lol)
         for (int a=0;a<2;a++) {
-            uint8_t pawns = (a == 0) ? getFile(whitePawns, i) : getFile(blackPawns, i);
+            uint8_t pawns = (a == 0) ? getFile(whitePawns, i) : std::rotl(getFile(blackPawns, i), 4);
             //Find highest pawn (bitshift right means to get closer to a8, idk why, it just does)
             int rank = 0;
             //No pawns in this rank to see guys, must've been the wind
@@ -212,16 +217,14 @@ int evalPassedPawns(const Board& board, uint64_t whitePawns, uint64_t blackPawns
                 pawns = pawns >> 1;
                 rank += 1;
             }
-            uint64_t frontMask = (a == 0) 
-            ? (0xFFFFFFFFFFFFFFFF << (rank * 8)) & (neighbouringBitmask | currentBitmask)
-            : (0xFFFFFFFFFFFFFFFF >> ((7 - rank) * 8)) & (neighbouringBitmask | currentBitmask);
+            uint64_t frontMask = (0xFFFFFFFFFFFFFFFF << (rank * 8)) & (neighbouringBitmask | currentBitmask);
             //If black then flip
             switch (a) {
                 case 0:
                     score += ((frontMask & blackPawns) == 0) * PASSED_PAWN_BONUS;
                     break;
                 case 1:
-                    score -= (((frontMask & whitePawns)) == 0) * PASSED_PAWN_BONUS;
+                    score -= (((frontMask & whitePawns) ^ 56) == 0) * PASSED_PAWN_BONUS;
                     break;
             }
         }
@@ -235,7 +238,7 @@ int evalPawns(Board &board) {
     uint64_t whitePawns = board.pieces(PieceType::PAWN, Color::WHITE).getBits();
     uint64_t blackPawns = board.pieces(PieceType::PAWN, Color::BLACK).getBits();
     //Passed pawn stuff
-    //score = evalPassedPawns(board, whitePawns, blackPawns);
+    score = evalPassedPawns(board, whitePawns, blackPawns);
     //Stacked pawn stuff
     score += evalStackedPawns(board, whitePawns, blackPawns);
 
@@ -243,15 +246,15 @@ int evalPawns(Board &board) {
 
 }
 
-int evalSquarePSQT(int sq, PieceType type, const double& egweight) {
+int evalSquarePSQT(int sq, PieceType type, double egweight) {
 
     switch (type) {
-        case PAWN:   return taperEval(PAWN_TABLE[sq], egweight);
-        case KNIGHT: return taperEval(KNIGHT_TABLE[sq], egweight);
-        case BISHOP: return taperEval(BISHOP_TABLE[sq], egweight);
-        case ROOK:   return taperEval(ROOK_TABLE[sq], egweight);
-        case QUEEN:  return taperEval(QUEEN_TABLE[sq], egweight);
-        case KING:   return taperEval(KING_TABLE[sq], egweight);
+        case PAWN:   return (int)((1.0 - egweight) * PAWN_TABLE[sq] + egweight * PAWN_ENDGAME_TABLE[sq]);
+        case KNIGHT: return KNIGHT_TABLE[sq];
+        case BISHOP: return BISHOP_TABLE[sq];
+        case ROOK:   return ROOK_TABLE[sq];
+        case QUEEN:  return QUEEN_TABLE[sq];
+        case KING:   return (int)((1.0 - egweight) * KING_TABLE[sq] + egweight * KING_ENDGAME_TABLE[sq]);
         default:     return 0;
     }
 }
@@ -374,16 +377,25 @@ int countControlledSquares(const Board& board, Color color) {
 }
 
 
-int countMaterial(const chess::Board& board, bool excludePawns=false) {
+int countMaterial(const chess::Board& board) {
     int pMaterial = 0;
-    //Exclude pawns bc they're not relevant to endgame calcs
-    if (!excludePawns)
-        pMaterial += (board.pieces(PieceType::PAWN, Color::WHITE).count() + board.pieces(PieceType::PAWN, Color::BLACK).count()) * PAWN_VALUE[0];
-    pMaterial += (board.pieces(PieceType::KNIGHT, Color::WHITE).count() + board.pieces(PieceType::KNIGHT, Color::BLACK).count()) * KNIGHT_VALUE[0];
-    pMaterial += (board.pieces(PieceType::BISHOP, Color::WHITE).count() + board.pieces(PieceType::BISHOP, Color::BLACK).count()) * BISHOP_VALUE[0];
-    pMaterial += (board.pieces(PieceType::ROOK, Color::WHITE).count() + board.pieces(PieceType::ROOK, Color::BLACK).count()) * ROOK_VALUE[0];
-    pMaterial += (board.pieces(PieceType::QUEEN, Color::WHITE).count() + board.pieces(PieceType::QUEEN, Color::BLACK).count()) * QUEEN_VALUE[0];
+    pMaterial += (board.pieces(PieceType::PAWN, Color::WHITE).count() + board.pieces(PieceType::PAWN, Color::BLACK).count()) * PAWN_VALUE;
+    pMaterial += (board.pieces(PieceType::KNIGHT, Color::WHITE).count() + board.pieces(PieceType::KNIGHT, Color::BLACK).count()) * KNIGHT_VALUE;
+    pMaterial += (board.pieces(PieceType::BISHOP, Color::WHITE).count() + board.pieces(PieceType::BISHOP, Color::BLACK).count()) * BISHOP_VALUE;
+    pMaterial += (board.pieces(PieceType::ROOK, Color::WHITE).count() + board.pieces(PieceType::ROOK, Color::BLACK).count()) * ROOK_VALUE;
+    pMaterial += (board.pieces(PieceType::QUEEN, Color::WHITE).count() + board.pieces(PieceType::QUEEN, Color::BLACK).count()) * QUEEN_VALUE;
     return pMaterial;
+}
+
+int getPieceValue(PieceType piece) {
+    switch (piece.internal()) {
+        case PieceType::PAWN:   return PAWN_VALUE;
+        case PieceType::KNIGHT: return KNIGHT_VALUE;
+        case PieceType::BISHOP: return BISHOP_VALUE;
+        case PieceType::ROOK:   return ROOK_VALUE;
+        case PieceType::QUEEN:  return QUEEN_VALUE;
+        default: return 0;
+    }
 }
 
 Bitboard getAttacks(const Board& board, const Square& sq, const PieceType& piece, const Color& colour) {
@@ -438,13 +450,13 @@ int getCenterEval(const Board& board) {
     return score;
 }
 
-int evalMaterial(Board& board, const double& weight) {
+int evalMaterial(Board& board) {
     int pMaterial = 0;
-    pMaterial += (board.pieces(PieceType::PAWN, Color::WHITE).count() - board.pieces(PieceType::PAWN, Color::BLACK).count()) * taperEval(PAWN_VALUE, weight);
-    pMaterial += (board.pieces(PieceType::KNIGHT, Color::WHITE).count() - board.pieces(PieceType::KNIGHT, Color::BLACK).count()) * taperEval(KNIGHT_VALUE, weight);
-    pMaterial += (board.pieces(PieceType::BISHOP, Color::WHITE).count() - board.pieces(PieceType::BISHOP, Color::BLACK).count()) * taperEval(BISHOP_VALUE, weight);
-    pMaterial += (board.pieces(PieceType::ROOK, Color::WHITE).count() - board.pieces(PieceType::ROOK, Color::BLACK).count()) * taperEval(ROOK_VALUE, weight);
-    pMaterial += (board.pieces(PieceType::QUEEN, Color::WHITE).count() - board.pieces(PieceType::QUEEN, Color::BLACK).count()) * taperEval(QUEEN_VALUE, weight);
+    pMaterial += (board.pieces(PieceType::PAWN, Color::WHITE).count() - board.pieces(PieceType::PAWN, Color::BLACK).count()) * PAWN_VALUE;
+    pMaterial += (board.pieces(PieceType::KNIGHT, Color::WHITE).count() - board.pieces(PieceType::KNIGHT, Color::BLACK).count()) * KNIGHT_VALUE;
+    pMaterial += (board.pieces(PieceType::BISHOP, Color::WHITE).count() - board.pieces(PieceType::BISHOP, Color::BLACK).count()) * BISHOP_VALUE;
+    pMaterial += (board.pieces(PieceType::ROOK, Color::WHITE).count() - board.pieces(PieceType::ROOK, Color::BLACK).count()) * ROOK_VALUE;
+    pMaterial += (board.pieces(PieceType::QUEEN, Color::WHITE).count() - board.pieces(PieceType::QUEEN, Color::BLACK).count()) * QUEEN_VALUE;
     return pMaterial;
 }
 
@@ -463,28 +475,11 @@ int gameOverScore(const Board& board, const Movelist& moves) {
 }
 
 double getEgweight(const Board& board) {
-    double phase = (static_cast<int>(STARTING_MATERIAL) - countMaterial(board, true)) / static_cast<int>(STARTING_MATERIAL);
+    double phase = (8500.0 - countMaterial(board)) / 8500.0;
     phase = std::clamp(phase, 0.0, 1.0);
 
     double endgameWeight = phase * phase;
     return endgameWeight;
-}
-
-int getPieceValue(const PieceType& piece, const double& weight) {
-    switch (piece.internal()) {
-        case (PieceType::PAWN):
-            return taperEval(PAWN_VALUE, weight);
-        case (PieceType::KNIGHT):
-            return taperEval(KNIGHT_VALUE, weight);
-        case (PieceType::BISHOP):
-            return taperEval(BISHOP_VALUE, weight);
-        case (PieceType::ROOK):
-            return taperEval(ROOK_VALUE, weight);
-        case (PieceType::QUEEN):
-            return taperEval(QUEEN_VALUE, weight);
-        default:
-            return 0;
-    }
 }
 
 int evalBoard(chess::Board& board) {
@@ -498,14 +493,13 @@ int evalBoard(chess::Board& board) {
     if (score != 0) {
         return score;
     }
-
+    //Pure material
+    int pMaterial = evalMaterial(board);
 
     double endgameWeight = getEgweight(board);
-    //Pure material
-    int pMaterial = evalMaterial(board, endgameWeight);
     
     //Material imbalance is worse further into the endgame
-    score += pMaterial; //* (1.0 + endgameWeight * 0.5);
+    score += pMaterial * (1.0 + endgameWeight * 0.5);
     score += (1 - endgameWeight) * (calculateKingSafety(board, Color::WHITE) - calculateKingSafety(board, Color::BLACK));
 
     //PSQT stuff

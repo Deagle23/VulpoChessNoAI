@@ -45,14 +45,13 @@ bool getKiller(int ply, const Move& move) {
 }
 
 int MVV_LVA(const Board& board, Move& move) {
-    double weight = getEgweight(board);
     if (move.typeOf() == Move::ENPASSANT) {
-        return taperEval(PAWN_VALUE, weight) * 10 - taperEval(PAWN_VALUE, weight);
+        return PAWN_VALUE * 10 - PAWN_VALUE;
     }
     PieceType f = board.at(move.from()).type();
     PieceType captured = board.at(move.to()).type();
 
-    return getPieceValue(captured, weight) * 10 - getPieceValue(f, weight);
+    return getPieceValue(captured) * 10 - getPieceValue(f);
 }
 
 int scoreMove(Board& board, Move& move, const Move& TTMove, const int ply) {
