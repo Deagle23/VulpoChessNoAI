@@ -13,7 +13,7 @@
 
 const int MAX_OPENING_MOVES_POSITION = 16;
 const int PLY = 8;
-constexpr const char* TXT_PATH = "/home/xinanyi/VulpoChessNoAI/openings.txt";
+constexpr const char* TXT_PATH = "/Users/zhengxinliu/Documents/VulpoChessNoAI/openings.txt";
 
 using namespace chess;
 using U64 = uint64_t;
