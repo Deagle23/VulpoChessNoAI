@@ -139,6 +139,7 @@ const int PASSED_PAWN_BONUS = 50;
 const int STACKED_PENALTY = 30;
 
 uint8_t getFile(uint64_t bb, int f) {
+    //The file is returned in the order of 8, 7, 6, 5, 4, 3, 2, 1
     uint8_t file = 0;
     for (int i=0;i<8;i++) {
         file += ((bb >> (f + 8 * i)) & 1) * (1 << i);
@@ -154,18 +155,32 @@ void print(T p, int missLines=1) {
     }
 }
 
-void printBitboard(uint64_t a) {
-    for (int i=0;i<8;i++) {
-        for (int j=0;j<8;j++)
-            std::cout << ((a >> (8 * i + j)) & 1);
-        std::cout << '\n';
+void printBitboard(const uint64_t& a, const Color& c = Color::WHITE) {
+    if (c == Color::BLACK) {
+        //A8-H1
+        for (int i=0;i<8;++i) {
+            for (int j=7;j>=0;--j)
+                std::cout << ((a >> (8 * i + j)) & 1) << " ";
+            std::cout << '\n';
+        }
+    } else {
+        //H1-A8
+        for (int i=7;i>=0;--i) {
+            for (int j=0;j<8;++j)
+                std::cout << ((a >> (8 * i + j)) & 1) << " ";
+            std::cout << '\n';
+        }
     }
+
     std::cout << "\n\n";
 }
 
 void printBitfile(uint8_t a) {
-    for (int j=0;j<8;j++)
-        std::cout << ((a >> j) & 1);
+    for (int j=0;j<8;j++) {
+        bool x = (a >> (7 - j)) & 1;
+        std::cout << x << "\n";
+    }
+
     std::cout << "\n\n";
 }
 
@@ -194,37 +209,65 @@ int evalStackedPawns(const Board& board, uint64_t& whitePawns, uint64_t& blackPa
     return score * -STACKED_PENALTY;
 }
 
-int evalPassedPawns(const Board& board, uint64_t whitePawns, uint64_t blackPawns) {
+int evalPassedPawns(const Board& board, const uint64_t& whitePawns, const uint64_t& blackPawns) {
+    //I have been on this for an hour and still it isn't fixed
     //Loop through every file
     int score = 0;
+    // printBitboard(whitePawns);
+    // printBitboard(blackPawns);
+    // printBitfile(getFile(whitePawns, 3));
     for (int i=0;i<8;i++) {
-        uint64_t currentBitmask = (fileBitmask << (7 - i));
+        //Goes from A to H
+        uint64_t currentBitmask = (fileBitmask << (i));
         uint64_t neighbouringBitmask = 0;
         if (i > 0) {
-            neighbouringBitmask = neighbouringBitmask | (fileBitmask << (8 - i));
+            neighbouringBitmask = neighbouringBitmask | (fileBitmask << (i-1));
         }
         if (i < 7) {
-            neighbouringBitmask = neighbouringBitmask | (fileBitmask << (6 - i));
+            neighbouringBitmask = neighbouringBitmask | (fileBitmask << (i+1));
         }
         //Get if the pawns in this file are passed (i got sidetracked and watched an entire movie lol)
         for (int a=0;a<2;a++) {
-            uint8_t pawns = (a == 0) ? getFile(whitePawns, i) : std::rotl(getFile(blackPawns, i), 4);
-            //Find highest pawn (bitshift right means to get closer to a8, idk why, it just does)
+            uint8_t pawns = (a == 0) ? getFile(whitePawns, i) : getFile(blackPawns, i);
+            //Find highest pawn
             int rank = 0;
             //No pawns in this rank to see guys, must've been the wind
             if (pawns == 0) {continue;}
-            while (((pawns & 1) != 1) && (pawns != 0)) {
-                pawns = pawns >> 1;
-                rank += 1;
+            //printBitfile(pawns);
+            //Get the one that's highest up
+            while ((pawns != 0)) {
+                if (a == 0) {
+                    pawns = pawns >> 1;
+                }
+
+                else {
+                    if ((pawns & 1) != 0) {
+                        break;
+                    }
+                    pawns = pawns >> 1;
+                }
+                ++rank;
             }
-            uint64_t frontMask = (0xFFFFFFFFFFFFFFFF << (rank * 8)) & (neighbouringBitmask | currentBitmask);
+            uint64_t frontMask = 0xFFFFFFFFFFFFFFFF;
+            if (a == 0) {
+                frontMask = frontMask << (rank * 8);
+            } else {
+                frontMask = frontMask >> ((8-rank) * 8);
+            }
+            frontMask = frontMask & (neighbouringBitmask | currentBitmask);
+            //std::cout << ((a == 0) ? "White: \n" : "Black: \n") << i << "\n";
+            //printBitboard(frontMask);
             //If black then flip
             switch (a) {
                 case 0:
                     score += ((frontMask & blackPawns) == 0) * PASSED_PAWN_BONUS;
+                    //std::cout << "White: \n";
+                    //printBitboard(frontMask & blackPawns);
                     break;
                 case 1:
-                    score -= (((frontMask & whitePawns) ^ 56) == 0) * PASSED_PAWN_BONUS;
+                    score -= ((frontMask & whitePawns) == 0) * PASSED_PAWN_BONUS;
+                    //std::cout << "Black: \n";
+                    //printBitboard(frontMask & whitePawns);
                     break;
             }
         }
