@@ -26,7 +26,7 @@ const int ROOK_MB[2] {4, 2};
 const int QUEEN_MB[2] {1, 3};
 const int KING_MB[2] {-3, 3};
 
-const int KING_SLIDING_MB = -3;
+const int KING_SLIDING_MB = -10;
 const float OTHER_SIDE_MOBILITY_BONUS = 1.5;
 
 constexpr int TEMPO_BONUS = 50;
@@ -136,7 +136,7 @@ Bitboard sqToAttacks[64];
 
 const uint64_t fileBitmask = 0x0101010101010101;
 const int PASSED_PAWN_BONUS = 50;
-const int STACKED_PENALTY = 30;
+const int STACKED_PENALTY = 40;
 
 uint8_t getFile(uint64_t bb, int f) {
     //The file is returned in the order of 8, 7, 6, 5, 4, 3, 2, 1
